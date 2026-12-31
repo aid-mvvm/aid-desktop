@@ -1,0 +1,67 @@
+name: Swift CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NO_COLOR: "1"
+  FORCE_COLOR: "0"
+
+jobs:
+  swift-macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Show Swift and Xcode versions
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: Build
+        run: swift build
+
+      - name: Build universal binary
+        run: swift build --arch arm64 --arch x86_64
+
+      - name: Test wrapper
+        run: swift test
+
+      - name: Check out pinned aid-ios
+        uses: actions/checkout@v7
+        with:
+          repository: aid-mvvm/aid-ios
+          ref: b97c139897b861d8c3e6e0f114ba67570f4c1437
+          path: .generated/aid-ios
+          persist-credentials: false
+
+      - name: Check out sample client-core source
+        uses: actions/checkout@v7
+        with:
+          repository: aid-mvvm/aid-mvvm
+          ref: f2d419d3242311ddd78f0d0621a5579fa5ea789d
+          path: .generated/aid-mvvm
+          persist-credentials: false
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@1.100.1
+
+      - name: Generate sample Swift bindings
+        run: bash scripts/generate-sample-bindings.sh --aid-ios-dir .generated/aid-ios --aid-mvvm-dir .generated/aid-mvvm
+
+      - name: Run sample integration tests
+        run: swift test --filter SampleBindingsTests

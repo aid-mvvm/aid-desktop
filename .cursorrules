@@ -3,8 +3,11 @@ language: english
 
 # Code Preferences
 code:
-  primary_language: typescript
-  secondary_language: javascript
+  primary_language: swift
+  frameworks:
+    - SwiftUI
+    - Combine
+    - Foundation
 
 # Formatting Rules
 formatting:
@@ -15,32 +18,23 @@ formatting:
   trim_trailing_whitespace: true
   max_line_length: off
 
-# TypeScript Specific
-typescript:
-  member-delimiter-style: semi
-  object-literal-delimiter: semi
-  interface-over-type-literal: true
-  # Strict mode settings
-  strict_mode:
-    noImplicitAny: true
-    strictNullChecks: true
-    strictFunctionTypes: true
-    strictBindCallApply: true
-    noImplicitThis: true
-    useUnknownInCatchVariables: true
-    alwaysStrict: true
+# Swift Specific
+swift:
+  version: 6.0
+  style_guide: apple
+  formatting:
+    access_control_position: leading
+    void_return: implicit
+    final_class: true
+
+macos:
+  minimum_deployment_target: 13.0
 
 # Exclusions
 exclude:
   patterns:
-    - node_modules/
     - .git/
-    - dist/
+    - DerivedData/
     - build/
-    - "*.log"
-    - "*.lock"
-    - coverage/
-    - .env*
-    - .DS_Store
-    - "*.min.js"
-    - "*.min.css"
+    - .build/
+    - .generated/
