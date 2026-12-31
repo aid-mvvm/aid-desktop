@@ -12,7 +12,7 @@ public struct DesktopBackCommands<StoreBinding: ClientCoreBinding, Navigation: C
     public var body: some Commands {
         CommandGroup(after: .sidebar) {
             Button("Back") {
-                try? navigation.performBack()
+                _ = try? navigation.performBack()
             }
             .keyboardShortcut("[", modifiers: .command)
             .disabled(!navigation.canGoBack)
