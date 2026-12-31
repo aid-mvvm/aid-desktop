@@ -10,12 +10,14 @@ enum DesktopRoute: Hashable, Sendable {
     case help
 }
 
-struct DesktopModal: ClientCoreModal {
+struct DesktopModal: ClientCoreModal, Sendable, Equatable {
+    typealias Route = DesktopRoute
+
     var stack: [DesktopRoute]
     var modalPresentation: ClientCoreModalPresentation
 }
 
-struct DesktopNavState: ClientCoreNavigationState {
+struct DesktopNavState: ClientCoreNavigationState, Sendable, Equatable {
     var activeStack: [DesktopRoute]
     var modals: [DesktopModal]
 }
@@ -30,11 +32,11 @@ enum DesktopNavEvent: Sendable, Equatable {
     case fail
 }
 
-enum DesktopNavOutcome {
+enum DesktopNavOutcome: Sendable, Equatable {
     case success
 }
 
-struct DesktopCancelEffect {
+struct DesktopCancelEffect: Sendable, Equatable {
     let id: Int
 }
 
@@ -42,7 +44,7 @@ enum DesktopNavFailure: Error, Sendable, Equatable {
     case rejected
 }
 
-struct DesktopNavSnapshot: ClientCoreSnapshot {
+struct DesktopNavSnapshot: ClientCoreSnapshot, Sendable, Equatable {
     var revision: Int
     var state: DesktopNavState
     var closed: Bool
@@ -51,15 +53,25 @@ struct DesktopNavSnapshot: ClientCoreSnapshot {
 final class DesktopMockBinding: ClientCoreBinding, @unchecked Sendable {
     typealias Event = DesktopNavEvent
     typealias State = DesktopNavState
-    typealias Outcome = DesktopNavOutcome
+    typealias DispatchOutcome = DesktopNavOutcome
+    typealias ObserverToken = Int
+    typealias CancelEffect = DesktopCancelEffect
     typealias Failure = DesktopNavFailure
     typealias Snapshot = DesktopNavSnapshot
-    typealias CancelEffect = DesktopCancelEffect
 
     private let lock = NSLock()
-    private(set) var dispatchedEvents: [DesktopNavEvent] = []
+    private var _dispatchedEvents: [DesktopNavEvent] = []
     private(set) var state: DesktopNavState
     private(set) var revision: Int = 0
+    private var observers: [Int: @Sendable (DesktopNavSnapshot) -> Void] = [:]
+    private var nextObserverToken: Int = 0
+    private var closedFlag: Bool = false
+
+    var dispatchedEvents: [DesktopNavEvent] {
+        lock.lock()
+        defer { lock.unlock() }
+        return _dispatchedEvents
+    }
 
     init(initialState: DesktopNavState = DesktopNavState(
         activeStack: [.home],
@@ -69,18 +81,21 @@ final class DesktopMockBinding: ClientCoreBinding, @unchecked Sendable {
     }
 
     func initialState() -> DesktopNavState {
-        state
-    }
-
-    func dispatch(_ event: DesktopNavEvent) throws -> DesktopNavOutcome {
         lock.lock()
         defer { lock.unlock() }
-        dispatchedEvents.append(event)
+        return state
+    }
+
+    func dispatch(event: DesktopNavEvent) throws -> DispatchOutcome {
+        lock.lock()
+        _dispatchedEvents.append(event)
+        let revisionBefore = revision
         switch event {
         case .pop, .back:
             if !state.modals.isEmpty {
-                if state.modals.last!.stack.count > 1 {
-                    state.modals[state.modals.count - 1].stack.removeLast()
+                let lastIndex = state.modals.count - 1
+                if state.modals[lastIndex].stack.count > 1 {
+                    state.modals[lastIndex].stack.removeLast()
                     revision += 1
                 } else {
                     state.modals.removeLast()
@@ -107,17 +122,61 @@ final class DesktopMockBinding: ClientCoreBinding, @unchecked Sendable {
         case .openDeepLink:
             break
         case .fail:
+            lock.unlock()
             throw DesktopNavFailure.rejected
+        }
+
+        var snapshotToNotify: DesktopNavSnapshot?
+        var observersToNotify: [@Sendable (DesktopNavSnapshot) -> Void] = []
+        if revision != revisionBefore {
+            snapshotToNotify = DesktopNavSnapshot(
+                revision: revision,
+                state: state,
+                closed: closedFlag
+            )
+            observersToNotify = Array(observers.values)
+        }
+        lock.unlock()
+
+        if let snapshotToNotify {
+            for observer in observersToNotify {
+                observer(snapshotToNotify)
+            }
         }
         return .success
     }
 
     func snapshot() -> DesktopNavSnapshot {
-        DesktopNavSnapshot(
+        lock.lock()
+        defer { lock.unlock() }
+        return DesktopNavSnapshot(
             revision: revision,
             state: state,
-            closed: false
+            closed: closedFlag
         )
+    }
+
+    func addSnapshotObserver(_ onSnapshot: @escaping @Sendable (Snapshot) -> Void) -> ObserverToken {
+        lock.lock()
+        defer { lock.unlock() }
+        let token = nextObserverToken
+        nextObserverToken += 1
+        observers[token] = onSnapshot
+        return token
+    }
+
+    func removeSnapshotObserver(_ token: ObserverToken) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return observers.removeValue(forKey: token) != nil
+    }
+
+    func close() -> [CancelEffect] {
+        lock.lock()
+        defer { lock.unlock() }
+        closedFlag = true
+        observers.removeAll()
+        return []
     }
 }
 
@@ -132,11 +191,7 @@ final class DesktopNavigationTests: XCTestCase {
             modals: modals
         ))
         let store = ClientCoreStore(
-            binding: binding,
-            initialState: DesktopNavState(
-                activeStack: activeStack,
-                modals: modals
-            )
+            binding: binding
         )
         return (binding, store)
     }
@@ -146,6 +201,7 @@ final class DesktopNavigationTests: XCTestCase {
     ) -> ClientCoreNavigationAdapter<DesktopMockBinding, DesktopNavState> {
         ClientCoreNavigationAdapter(
             store: store,
+            navigation: { $0 },
             popEvent: .pop,
             dismissModalEvent: .dismissModal
         )
@@ -166,7 +222,7 @@ final class DesktopNavigationTests: XCTestCase {
 
     func testStateUpdatesThroughReusedStore() throws {
         let (_, store) = makeStore()
-        try store.dispatch(.push(.settings))
+        try store.dispatch(event: .push(.settings))
         XCTAssertEqual(store.state.activeStack, [.home, .settings])
     }
 
@@ -206,17 +262,17 @@ final class DesktopNavigationTests: XCTestCase {
     }
 
     func testDeepLinkDispatchesMappedEvent() throws {
-        let (_, store) = makeStore()
+        let (binding, store) = makeStore()
         let adapter = makeAdapter(store: store)
         let navigation = makeNavigation(store: store, adapter: adapter)
         try navigation.openDeepLink(URL(string: "aid://settings")!)
-        XCTAssertTrue(store.dispatchedEvents.contains(.openDeepLink("aid://settings")))
+        XCTAssertTrue(binding.dispatchedEvents.contains(.openDeepLink("aid://settings")))
     }
 
     func testNavigationAdapterRendersPushedPath() throws {
         let (_, store) = makeStore()
         let adapter = makeAdapter(store: store)
-        try store.dispatch(.push(.settings))
+        try store.dispatch(event: .push(.settings))
         XCTAssertEqual(adapter.rootRoute, .home)
         XCTAssertEqual(adapter.path, [.settings])
     }
@@ -224,7 +280,7 @@ final class DesktopNavigationTests: XCTestCase {
     func testModalUsesSheetPresentationOnMacOS() throws {
         let (_, store) = makeStore()
         let adapter = makeAdapter(store: store)
-        try store.dispatch(.present(.help, .fullScreen))
+        try store.dispatch(event: .present(.help, .fullScreen))
         XCTAssertEqual(adapter.presentationStyle(at: 0), .sheet)
     }
 
@@ -242,7 +298,7 @@ final class DesktopNavigationTests: XCTestCase {
 
     func testEventsAreRecordedForPush() throws {
         let (binding, store) = makeStore()
-        try store.dispatch(.push(.settings))
+        try store.dispatch(event: .push(.settings))
         XCTAssertTrue(binding.dispatchedEvents.contains(.push(.settings)))
     }
 }
