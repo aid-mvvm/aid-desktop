@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 import AIDIOS
 import AIDDesktop
@@ -27,8 +28,8 @@ final class SampleDesktopIntegrationTests: XCTestCase {
 
     private func makeDesktop() throws -> (
         store: ClientCoreStore<SampleAppBinding>,
-        adapter: ClientCoreNavigationAdapter<SampleAppBinding>,
-        desktop: DesktopNavigation<SampleAppBinding>
+        adapter: ClientCoreNavigationAdapter<SampleAppBinding, AppNavigationState>,
+        desktop: DesktopNavigation<SampleAppBinding, AppNavigationState>
     ) {
         let store = ClientCoreStore(binding: SampleAppBinding(app: try SampleApp(config: makeConfig())))
         let adapter = ClientCoreNavigationAdapter(
@@ -50,7 +51,7 @@ final class SampleDesktopIntegrationTests: XCTestCase {
         presentation: AppModalEntry.Presentation,
         using store: ClientCoreStore<SampleAppBinding>
     ) throws {
-        try store.dispatch(.navigate(action: .presentModal(AppModalEntry(id: "helpModal", presentation: presentation))))
+        try store.dispatch(.navigate(action: .presentModal(route: .helpModal, presentation: presentation)))
     }
 
     func testSampleStateUpdatesThroughReusedStore() throws {
@@ -73,56 +74,56 @@ final class SampleDesktopIntegrationTests: XCTestCase {
 
         try store.dispatch(.navigate(action: .push(route: .settings)))
 
-        XCTAssertEqual(store.state.navigation.root, .home)
+        XCTAssertEqual(adapter.rootRoute, .home)
         XCTAssertEqual(adapter.path, [.settings])
-        XCTAssertEqual(store.state.navigation.path, [.settings])
+        XCTAssertEqual(adapter.navigationState.activeStack, [.home, .settings])
     }
 
     func testSampleDesktopBackSendsBackEvent() throws {
-        let (store, _, desktop) = try makeDesktop()
+        let (store, adapter, desktop) = try makeDesktop()
 
         try store.dispatch(.navigate(action: .push(route: .settings)))
         XCTAssertTrue(desktop.canGoBack)
 
-        desktop.performBack()
+        try desktop.performBack()
 
-        XCTAssertEqual(desktop.stack, [.home])
-        XCTAssertTrue(desktop.path.isEmpty)
+        XCTAssertEqual(adapter.navigationState.activeStack, [.home])
+        XCTAssertTrue(adapter.path.isEmpty)
     }
 
     func testSampleDesktopBackDismissesSheet() throws {
-        let (store, _, desktop) = try makeDesktop()
+        let (store, adapter, desktop) = try makeDesktop()
 
         try presentHelpModal(presentation: .sheet, using: store)
-        XCTAssertFalse(desktop.modals.isEmpty)
+        XCTAssertFalse(adapter.modals.isEmpty)
 
-        desktop.performBack()
+        try desktop.performBack()
 
-        XCTAssertTrue(desktop.modals.isEmpty)
+        XCTAssertTrue(adapter.modals.isEmpty)
     }
 
     func testSampleDeepLinkDispatchesNavigationEvent() throws {
-        let (_, _, desktop) = try makeDesktop()
+        let (_, adapter, desktop) = try makeDesktop()
 
-        desktop.openDeepLink(URL(string: "aid://settings")!)
+        try desktop.openDeepLink(URL(string: "aid://settings")!)
 
-        XCTAssertEqual(desktop.path, [.settings])
+        XCTAssertEqual(adapter.path, [.settings])
     }
 
     func testSampleErrorMapsThroughReusedStore() throws {
         let (store, _, _) = try makeDesktop()
 
-        XCTAssertThrowsError(try store.dispatch(.selectItem(id: ""))) { error in
+        XCTAssertThrowsError(try store.dispatch(.selectItem(itemId: ""))) { error in
             XCTAssertEqual(error as? ClientCoreError<SampleError>, .domain(.EmptyItemId))
         }
-        XCTAssertEqual(store.state.lastError, .EmptyItemId)
+        XCTAssertEqual(store.lastError, .domain(.EmptyItemId))
     }
 
     func testSampleModalPresentationIsSheetOnMacOS() throws {
-        let (store, _, desktop) = try makeDesktop()
+        let (store, adapter, _) = try makeDesktop()
 
         try presentHelpModal(presentation: .fullScreen, using: store)
 
-        XCTAssertEqual(desktop.presentationStyle(at: 0), .sheet)
+        XCTAssertEqual(adapter.presentationStyle(at: 0), .sheet)
     }
 }
