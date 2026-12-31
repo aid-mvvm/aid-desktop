@@ -48,7 +48,7 @@ final class SampleDesktopIntegrationTests: XCTestCase {
     }
 
     private func presentHelpModal(
-        presentation: AppModalEntry.Presentation,
+        presentation: ModalPresentation,
         using store: ClientCoreStore<SampleAppBinding>
     ) throws {
         try store.dispatch(.navigate(action: .presentModal(route: .helpModal, presentation: presentation)))
