@@ -70,7 +70,7 @@ public struct BundledSampleTransport: Sendable {
         )
     }
 
-    private func makeResponse(effectId: EffectId, status: Int, body: String) -> ApiResponse {
+    private func makeResponse(effectId: EffectId, status: UInt16, body: String) -> ApiResponse {
         ApiResponse(
             effectId: effectId,
             status: status,

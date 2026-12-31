@@ -20,7 +20,7 @@ public struct DesktopItemsRootView: View {
             DesktopItemDetailView(controller: controller, itemId: controller.activeDetailItemId)
         }
         .task {
-            if controller.store.snapshot.state.listStatus == .idle {
+            if case .idle = controller.store.state.list {
                 try? controller.loadList()
             }
         }

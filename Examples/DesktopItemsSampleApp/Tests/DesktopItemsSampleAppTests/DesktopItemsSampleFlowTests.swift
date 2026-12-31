@@ -18,17 +18,26 @@ final class DesktopItemsSampleFlowTests: XCTestCase {
         let controller = try makeController(mode: .success)
 
         try controller.loadList(executeEffects: false)
-        XCTAssertEqual(controller.store.snapshot.state.listStatus, .loading)
+        guard case .loading = controller.store.state.list else {
+            XCTFail("Expected list to be loading")
+            return
+        }
 
         try controller.loadList()
-        XCTAssertEqual(controller.store.snapshot.state.listStatus, .loaded)
-        XCTAssertEqual(controller.store.snapshot.state.items.count, 3)
+        guard case .loaded(let items) = controller.store.state.list else {
+            XCTFail("Expected list to be loaded")
+            return
+        }
+        XCTAssertEqual(items.count, 3)
         XCTAssertNil(controller.activeDetailItemId)
 
         try controller.openItem("item-1")
         XCTAssertEqual(controller.activeDetailItemId, "item-1")
-        XCTAssertEqual(controller.store.snapshot.state.detailStatus, .loaded)
-        XCTAssertEqual(controller.store.snapshot.state.selectedItem?.id, "item-1")
+        guard case .loaded(let item) = controller.store.state.detail else {
+            XCTFail("Expected detail to be loaded")
+            return
+        }
+        XCTAssertEqual(item.id, "item-1")
         XCTAssertTrue(controller.navigation.canGoBack)
 
         controller.goBack()
@@ -41,30 +50,45 @@ final class DesktopItemsSampleFlowTests: XCTestCase {
 
         try controller.loadList()
 
-        XCTAssertEqual(controller.store.snapshot.state.listStatus, .empty)
-        XCTAssertTrue(controller.store.snapshot.state.items.isEmpty)
+        guard case .empty = controller.store.state.list else {
+            XCTFail("Expected list to be empty")
+            return
+        }
     }
 
     func testErrorStateFlowForListAndDetail() throws {
         let controller = try makeController(mode: .error)
 
         try controller.loadList()
-        XCTAssertEqual(controller.store.snapshot.state.listStatus, .error)
-        XCTAssertNotNil(controller.store.snapshot.state.listError)
+        guard case .error(let message) = controller.store.state.list else {
+            XCTFail("Expected list to be in error state")
+            return
+        }
+        XCTAssertFalse(message.isEmpty)
 
         controller.mode = .success
         try controller.loadList()
-        XCTAssertEqual(controller.store.snapshot.state.listStatus, .loaded)
+        guard case .loaded = controller.store.state.list else {
+            XCTFail("Expected list to be loaded")
+            return
+        }
 
         controller.mode = .error
         try controller.openItem("item-1")
-        XCTAssertEqual(controller.store.snapshot.state.detailStatus, .error)
-        XCTAssertNotNil(controller.store.snapshot.state.detailError)
+        guard case .error(let failedId, let detailMessage) = controller.store.state.detail else {
+            XCTFail("Expected detail to be in error state")
+            return
+        }
+        XCTAssertEqual(failedId, "item-1")
+        XCTAssertFalse(detailMessage.isEmpty)
 
         controller.mode = .success
         try controller.retryDetail("item-1")
-        XCTAssertEqual(controller.store.snapshot.state.detailStatus, .loaded)
-        XCTAssertEqual(controller.store.snapshot.state.selectedItem?.id, "item-1")
+        guard case .loaded(let item) = controller.store.state.detail else {
+            XCTFail("Expected detail to be loaded")
+            return
+        }
+        XCTAssertEqual(item.id, "item-1")
     }
 
     func testDeepLinkOpensDetailScreen() throws {
@@ -74,8 +98,11 @@ final class DesktopItemsSampleFlowTests: XCTestCase {
         try controller.openDeepLink(URL(string: "aid://items/detail?id=item-2")!)
 
         XCTAssertEqual(controller.activeDetailItemId, "item-2")
-        XCTAssertEqual(controller.store.snapshot.state.detailStatus, .loaded)
-        XCTAssertEqual(controller.store.snapshot.state.selectedItem?.id, "item-2")
+        guard case .loaded(let item) = controller.store.state.detail else {
+            XCTFail("Expected detail to be loaded")
+            return
+        }
+        XCTAssertEqual(item.id, "item-2")
         XCTAssertTrue(controller.navigation.canGoBack)
     }
 

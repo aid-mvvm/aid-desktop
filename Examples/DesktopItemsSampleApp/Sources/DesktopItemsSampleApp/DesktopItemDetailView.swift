@@ -61,58 +61,38 @@ public struct DesktopItemDetailView: View {
 
     @ViewBuilder
     private func detailContent(itemId: String) -> some View {
-        switch store.snapshot.state.detailStatus {
+        switch store.state.detail {
         case .idle, .loading:
             ProgressView("Loading item details...")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .error:
+        case .error(let failedId, let message):
             VStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.largeTitle)
                     .foregroundStyle(.secondary)
                 Text("Failed to Load Detail")
                     .font(.headline)
-                Text(store.snapshot.state.detailError ?? controller.lastTransportMessage ?? "Unknown error")
+                Text(message)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 Button("Retry") {
-                    try? controller.retryDetail(itemId)
+                    try? controller.retryDetail(failedId)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .empty:
-            VStack(spacing: 12) {
-                Text("Item not found")
-                    .font(.headline)
-                Button("Back") {
-                    controller.goBack()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .loaded:
-            if let item = store.snapshot.state.selectedItem {
-                if scrollable {
-                    ScrollView {
-                        loadedContent(item: item)
-                    }
-                } else {
+        case .loaded(let item):
+            if scrollable {
+                ScrollView {
                     loadedContent(item: item)
                 }
             } else {
-                VStack(spacing: 12) {
-                    Text("Item not found")
-                        .font(.headline)
-                    Button("Back") {
-                        controller.goBack()
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                loadedContent(item: item)
             }
         }
     }
 
-    private func loadedContent(item: ItemsItem) -> some View {
+    private func loadedContent(item: ItemDetail) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(item.title)
                 .font(.title2.bold())

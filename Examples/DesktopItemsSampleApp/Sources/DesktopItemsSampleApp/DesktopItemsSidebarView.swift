@@ -62,7 +62,7 @@ public struct DesktopItemsSidebarView: View {
 
     @ViewBuilder
     private var listContent: some View {
-        switch store.snapshot.state.listStatus {
+        switch store.state.list {
         case .idle:
             VStack(alignment: .leading, spacing: 12) {
                 Text("No items loaded yet.")
@@ -91,14 +91,14 @@ public struct DesktopItemsSidebarView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .error:
+        case .error(let message):
             VStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.largeTitle)
                     .foregroundStyle(.secondary)
                 Text("Failed to Load Items")
                     .font(.headline)
-                Text(store.snapshot.state.listError ?? controller.lastTransportMessage ?? "Unknown error")
+                Text(message)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -107,22 +107,22 @@ public struct DesktopItemsSidebarView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .loaded:
+        case .loaded(let items):
             if scrollable {
                 ScrollView {
-                    itemRows
+                    itemRows(items: items)
                 }
             } else {
-                itemRows
+                itemRows(items: items)
             }
         }
     }
 
     @ViewBuilder
-    private var itemRows: some View {
+    private func itemRows(items: [ItemSummary]) -> some View {
         VStack(spacing: 8) {
-            ForEach(store.snapshot.state.items, id: \.id) { item in
-                let isSelected = controller.activeDetailItemId == item.id
+            ForEach(items, id: \.id) { item in
+                let isSelected = controller.activeDetailItemId == Optional(item.id)
                 Button {
                     try? controller.openItem(item.id)
                 } label: {
