@@ -42,12 +42,35 @@ public struct DesktopItemsSidebarView: View {
 
     private var transportControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Transport Mode", selection: $controller.mode) {
+            HStack(spacing: 4) {
                 ForEach(SampleTransportMode.allCases, id: \.self) { mode in
-                    Text(mode.rawValue.capitalized).tag(mode)
+                    let isSelected = controller.mode == mode
+                    Button {
+                        controller.mode = mode
+                        try? controller.loadList()
+                    } label: {
+                        Text(mode.rawValue.capitalized)
+                            .font(.subheadline)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear)
+                            )
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
                 }
             }
-            .pickerStyle(.segmented)
+            .padding(4)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color(nsColor: .controlBackgroundColor))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(Color(nsColor: .separatorColor), lineWidth: 0.5)
+            )
 
             HStack(spacing: 10) {
                 Button("Reload") {

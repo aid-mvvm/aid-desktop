@@ -129,9 +129,14 @@ public final class DesktopItemsSampleController: ObservableObject {
     }
 
     public var activeDetailItemId: String? {
-        guard let last = adapter.path.last, case .detail(let id) = last else {
+        guard let last = adapter.path.last else {
             return nil
         }
-        return id
+        switch last {
+        case .detail(let id):
+            return id
+        case .list:
+            return nil
+        }
     }
 }
