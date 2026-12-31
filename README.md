@@ -34,6 +34,15 @@ Sample bindings are generated from aid-mvvm and are not committed. Check out aid
     bash scripts/generate-sample-bindings.sh --aid-ios-dir /path/to/aid-ios --aid-mvvm-dir /path/to/aid-mvvm
     swift test --filter SampleBindingsTests
 
+## DesktopItems sample app
+
+A macOS 13+ SwiftUI sample app built on AIDDesktop is available in [`Examples/DesktopItemsSampleApp`](Examples/DesktopItemsSampleApp/README.md). It uses `DesktopNavigation`, `DesktopWindow`, `DesktopBackCommands`, and `desktopDeepLinks` with a `NavigationSplitView` over the items feature's UniFFI bindings.
+
+After generating sample bindings (see [Sample integration tests](#sample-integration-tests)), build and test it with:
+
+    swift build --product DesktopItemsSampleAppRunner
+    swift test --filter DesktopItemsSampleAppTests
+
 ## Continuous integration
 
 The Swift CI workflow runs on pull requests and pushes to main on a GitHub-hosted macOS runner. It builds and tests the desktop wrapper, builds universal binaries, and generates sample bindings from pinned aid-ios and aid-mvvm revisions.
