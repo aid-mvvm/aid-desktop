@@ -74,6 +74,21 @@ if hasSampleBindings {
             dependencies: ["AIDDesktop", aidIOSProduct, "SampleClientCoreBindings"],
             path: "Tests/SampleBindingsTests"
         ),
+        .target(
+            name: "DesktopItemsSampleApp",
+            dependencies: ["AIDDesktop", aidIOSProduct, "SampleClientCoreBindings"],
+            path: "Examples/DesktopItemsSampleApp/Sources/DesktopItemsSampleApp"
+        ),
+        .executableTarget(
+            name: "DesktopItemsSampleAppRunner",
+            dependencies: ["AIDDesktop", aidIOSProduct, "DesktopItemsSampleApp"],
+            path: "Examples/DesktopItemsSampleApp/App"
+        ),
+        .testTarget(
+            name: "DesktopItemsSampleAppTests",
+            dependencies: ["AIDDesktop", aidIOSProduct, "SampleClientCoreBindings", "DesktopItemsSampleApp"],
+            path: "Examples/DesktopItemsSampleApp/Tests/DesktopItemsSampleAppTests"
+        ),
     ])
 }
 
