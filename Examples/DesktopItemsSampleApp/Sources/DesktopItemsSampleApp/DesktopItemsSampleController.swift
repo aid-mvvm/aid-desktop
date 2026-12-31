@@ -60,21 +60,21 @@ public final class DesktopItemsSampleController: ObservableObject {
     public func loadList(executeEffects: Bool = true) throws {
         let outcome = try store.dispatch(.loadList)
         if executeEffects {
-            executeEffects(outcome.effects)
+            self.executeEffects(outcome.effects)
         }
     }
 
     public func openItem(_ itemId: String, executeEffects: Bool = true) throws {
         let outcome = try store.dispatch(.openItem(itemId: itemId))
         if executeEffects {
-            executeEffects(outcome.effects)
+            self.executeEffects(outcome.effects)
         }
     }
 
     public func retryDetail(_ itemId: String, executeEffects: Bool = true) throws {
         let outcome = try store.dispatch(.loadDetail(itemId: itemId))
         if executeEffects {
-            executeEffects(outcome.effects)
+            self.executeEffects(outcome.effects)
         }
     }
 
@@ -85,7 +85,7 @@ public final class DesktopItemsSampleController: ObservableObject {
     public func openDeepLink(_ url: URL, executeEffects: Bool = true) throws {
         let outcome = try navigation.openDeepLink(url)
         if executeEffects {
-            executeEffects(outcome.effects)
+            self.executeEffects(outcome.effects)
         }
     }
 
