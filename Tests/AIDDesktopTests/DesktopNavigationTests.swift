@@ -18,6 +18,9 @@ struct DesktopModal: ClientCoreModal, Sendable, Equatable {
 }
 
 struct DesktopNavState: ClientCoreNavigationState, Sendable, Equatable {
+    typealias Route = DesktopRoute
+    typealias Modal = DesktopModal
+
     var activeStack: [DesktopRoute]
     var modals: [DesktopModal]
 }
@@ -222,7 +225,7 @@ final class DesktopNavigationTests: XCTestCase {
 
     func testStateUpdatesThroughReusedStore() throws {
         let (_, store) = makeStore()
-        try store.dispatch(event: .push(.settings))
+        try store.dispatch(.push(.settings))
         XCTAssertEqual(store.state.activeStack, [.home, .settings])
     }
 
@@ -272,7 +275,7 @@ final class DesktopNavigationTests: XCTestCase {
     func testNavigationAdapterRendersPushedPath() throws {
         let (_, store) = makeStore()
         let adapter = makeAdapter(store: store)
-        try store.dispatch(event: .push(.settings))
+        try store.dispatch(.push(.settings))
         XCTAssertEqual(adapter.rootRoute, .home)
         XCTAssertEqual(adapter.path, [.settings])
     }
@@ -280,7 +283,7 @@ final class DesktopNavigationTests: XCTestCase {
     func testModalUsesSheetPresentationOnMacOS() throws {
         let (_, store) = makeStore()
         let adapter = makeAdapter(store: store)
-        try store.dispatch(event: .present(.help, .fullScreen))
+        try store.dispatch(.present(.help, .fullScreen))
         XCTAssertEqual(adapter.presentationStyle(at: 0), .sheet)
     }
 
@@ -298,7 +301,7 @@ final class DesktopNavigationTests: XCTestCase {
 
     func testEventsAreRecordedForPush() throws {
         let (binding, store) = makeStore()
-        try store.dispatch(event: .push(.settings))
+        try store.dispatch(.push(.settings))
         XCTAssertTrue(binding.dispatchedEvents.contains(.push(.settings)))
     }
 }
