@@ -37,7 +37,14 @@ final class DesktopItemsDemoTourReplayTests: XCTestCase {
             XCTFail("Expected demoTour to be set")
             return
         }
-        let completedSceneIds = try demoTour.replay()
+        let completedSceneIds: [String]
+        do {
+            completedSceneIds = try demoTour.replay()
+        } catch {
+            print("DesktopItemsDemoTourReplayTests replay failed: \(error)")
+            print("DesktopItemsDemoTourReplayTests replay error description: \(error.localizedDescription)")
+            throw error
+        }
         XCTAssertEqual(completedSceneIds, expectedSceneIds)
 
         controller.refreshTabSnapshot()

@@ -217,7 +217,7 @@ internal enum DemoTourJSON {
         return [
             "active_tab": optionalTabIdJSON(navigation.activeTab),
             "active_stack": navigation.activeStack.map { routeJSON($0) },
-            "modals": navigation.modals.map { modal -> [String: Any] in ["stack": modal.stack.map { routeJSON($0) }, "presentation": presentationString(modal.presentation)] },
+            "modals": navigation.modals.map { modal -> [String: Any] in ["stack": modal.stack.map { routeJSON($0) }, "presentation": ["kind": presentationString(modal.presentation)] as [String: Any]] },
             "current_route": routeJSON(navigation.currentRoute),
             "serialized_current": ["path": navigation.serializedCurrent.path, "params": navigation.serializedCurrent.params.map { param -> [String: Any] in ["key": param.key, "value": param.value] }] as [String: Any]
         ]
@@ -296,6 +296,76 @@ internal enum DemoTourJSON {
         }
     }
 
+    private static func stringDictionary(_ value: Any?) -> [String: Any]? {
+        guard let value else { return nil }
+        if let dict = value as? [String: Any] { return dict }
+        if let dict = value as? NSDictionary {
+            var result: [String: Any] = [:]
+            for (key, val) in dict {
+                guard let stringKey = key as? String else { return nil }
+                result[stringKey] = val
+            }
+            return result
+        }
+        return nil
+    }
+
+    private static func anyArray(_ value: Any?) -> [Any]? {
+        guard let value else { return nil }
+        if let array = value as? [Any] { return array }
+        if let array = value as? NSArray { return array.map { $0 } }
+        return nil
+    }
+
+    static func renderJSON(_ value: Any) -> String {
+        if value is NSNull { return "null" }
+        if JSONSerialization.isValidJSONObject(value) {
+            if let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed]),
+               let string = String(data: data, encoding: .utf8) {
+                return string
+            }
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: [value], options: [.sortedKeys, .fragmentsAllowed]),
+           let string = String(data: data, encoding: .utf8), string.count >= 2 {
+            return String(string.dropFirst().dropLast())
+        }
+        return String(describing: value)
+    }
+
+    static func jsonDiff(expected: Any, actual: Any, path: String = "") -> [String] {
+        diffValues(expected: expected, actual: actual, hasExpected: true, hasActual: true, path: path)
+    }
+
+    private static func diffValues(expected: Any?, actual: Any?, hasExpected: Bool, hasActual: Bool, path: String) -> [String] {
+        let displayPath = path.isEmpty ? "$" : path
+        guard hasExpected else {
+            return ["\(displayPath): missing in expected (actual: \(renderJSON(actual!)))"]
+        }
+        guard hasActual else {
+            return ["\(displayPath): missing in actual (expected: \(renderJSON(expected!)))"]
+        }
+        if let expectedDict = Self.stringDictionary(expected), let actualDict = Self.stringDictionary(actual) {
+            var differences: [String] = []
+            for key in Set(expectedDict.keys).union(actualDict.keys).sorted() {
+                let childPath = path.isEmpty ? key : "\(path).\(key)"
+                differences.append(contentsOf: diffValues(expected: expectedDict[key], actual: actualDict[key], hasExpected: expectedDict[key] != nil, hasActual: actualDict[key] != nil, path: childPath))
+            }
+            return differences
+        }
+        if let expectedArray = Self.anyArray(expected), let actualArray = Self.anyArray(actual) {
+            var differences: [String] = []
+            if expectedArray.count != actualArray.count {
+                differences.append("\(displayPath): array length mismatch: expected \(expectedArray.count) but got \(actualArray.count) (expected: \(renderJSON(expectedArray)) actual: \(renderJSON(actualArray)))")
+            }
+            for index in 0..<min(expectedArray.count, actualArray.count) {
+                differences.append(contentsOf: diffValues(expected: expectedArray[index], actual: actualArray[index], hasExpected: true, hasActual: true, path: "\(displayPath)[\(index)]"))
+            }
+            return differences
+        }
+        if jsonEqual(expected!, actual!) { return [] }
+        return ["\(displayPath): expected \(renderJSON(expected!)) but got \(renderJSON(actual!))"]
+    }
+
     static func jsonEqual(_ lhs: Any, _ rhs: Any) -> Bool {
         if let lhsData = canonicalData(lhs), let rhsData = canonicalData(rhs) {
             return lhsData == rhsData
@@ -315,10 +385,23 @@ internal enum DemoTourJSON {
     }
 
     static func normalizeForCanonical(_ value: Any) -> Any {
+        // Bool bridges to NSNumber on Darwin/Linux; check it first so
+        // true/false are not canonicalized to 1/0 and conflated with numbers.
+        if value is Bool { return value }
         if let dict = value as? [String: Any] {
             return dict.mapValues { normalizeForCanonical($0) }
         }
+        if let dict = value as? NSDictionary {
+            var result: [String: Any] = [:]
+            for (key, val) in dict {
+                if let stringKey = key as? String { result[stringKey] = normalizeForCanonical(val) }
+            }
+            return result
+        }
         if let array = value as? [Any] {
+            return array.map { normalizeForCanonical($0) }
+        }
+        if let array = value as? NSArray {
             return array.map { normalizeForCanonical($0) }
         }
         if let number = value as? NSNumber {

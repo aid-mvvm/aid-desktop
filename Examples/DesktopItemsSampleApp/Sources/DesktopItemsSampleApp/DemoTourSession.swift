@@ -262,51 +262,61 @@ public final class DemoTourSession {
             throw DemoTourError.failure("Controller is not attached")
         }
         let snapshot = controller.binding.snapshot()
+        var mismatches: [String] = []
         if let expectedState = expected["state"] {
-            guard DemoTourJSON.jsonEqual(DemoTourJSON.stateJSON(snapshot.state), expectedState) else {
-                throw DemoTourError.failure("Step \(step.index) state mismatch")
+            let actualState = DemoTourJSON.stateJSON(snapshot.state)
+            if !DemoTourJSON.jsonEqual(actualState, expectedState) {
+                mismatches.append(contentsOf: DemoTourJSON.jsonDiff(expected: expectedState, actual: actualState, path: "state"))
             }
         }
         if let expectedNavigation = expected["navigation"] {
-            guard DemoTourJSON.jsonEqual(DemoTourJSON.navigationJSON(snapshot.state.navigation), expectedNavigation) else {
-                throw DemoTourError.failure("Step \(step.index) navigation mismatch")
+            let actualNavigation = DemoTourJSON.navigationJSON(snapshot.state.navigation)
+            if !DemoTourJSON.jsonEqual(actualNavigation, expectedNavigation) {
+                mismatches.append(contentsOf: DemoTourJSON.jsonDiff(expected: expectedNavigation, actual: actualNavigation, path: "navigation"))
             }
         }
         if case .saveTabs = step.kind, let expectedSaved = expected["saved_tabs"] as? String {
-            guard savedTabsJSON == expectedSaved else {
-                throw DemoTourError.failure("Step \(step.index) saved_tabs mismatch")
+            if savedTabsJSON != expectedSaved {
+                mismatches.append("saved_tabs: expected \(DemoTourJSON.renderJSON(expectedSaved)) but got \(savedTabsJSON.map { DemoTourJSON.renderJSON($0) } ?? "<nil>")")
             }
         }
         if case .dispatchWithObserver = step.kind, let expectedQueued = expected["observer_queued"] as? Bool {
-            guard lastObserverQueued == expectedQueued else {
-                throw DemoTourError.failure("Step \(step.index) observer_queued mismatch")
+            if lastObserverQueued != expectedQueued {
+                mismatches.append("observer_queued: expected \(DemoTourJSON.renderJSON(expectedQueued)) but got \(DemoTourJSON.renderJSON(lastObserverQueued))")
             }
         }
         if let outcome {
             if let expectedEffects = expected["effects"] {
-                guard DemoTourJSON.jsonEqual(outcome.effects.map { DemoTourJSON.effectJSON($0) }, expectedEffects) else {
-                    throw DemoTourError.failure("Step \(step.index) effects mismatch")
+                let actualEffects = outcome.effects.map { DemoTourJSON.effectJSON($0) }
+                if !DemoTourJSON.jsonEqual(actualEffects, expectedEffects) {
+                    mismatches.append(contentsOf: DemoTourJSON.jsonDiff(expected: expectedEffects, actual: actualEffects, path: "effects"))
                 }
             }
             if let expectedCancelled = expected["cancelled_effects"] {
-                guard DemoTourJSON.jsonEqual(outcome.cancelledEffects.map { DemoTourJSON.cancelledEffectJSON($0) }, expectedCancelled) else {
-                    throw DemoTourError.failure("Step \(step.index) cancelled_effects mismatch")
+                let actualCancelled = outcome.cancelledEffects.map { DemoTourJSON.cancelledEffectJSON($0) }
+                if !DemoTourJSON.jsonEqual(actualCancelled, expectedCancelled) {
+                    mismatches.append(contentsOf: DemoTourJSON.jsonDiff(expected: expectedCancelled, actual: actualCancelled, path: "cancelled_effects"))
                 }
             }
             if let expectedIgnored = expected["ignored"] as? Bool {
-                guard outcome.ignored == expectedIgnored else {
-                    throw DemoTourError.failure("Step \(step.index) ignored mismatch")
+                if outcome.ignored != expectedIgnored {
+                    mismatches.append("ignored: expected \(DemoTourJSON.renderJSON(expectedIgnored)) but got \(DemoTourJSON.renderJSON(outcome.ignored))")
                 }
             }
             if let expectedQueued = expected["queued"] as? Bool {
-                guard outcome.queued == expectedQueued else {
-                    throw DemoTourError.failure("Step \(step.index) queued mismatch")
+                if outcome.queued != expectedQueued {
+                    mismatches.append("queued: expected \(DemoTourJSON.renderJSON(expectedQueued)) but got \(DemoTourJSON.renderJSON(outcome.queued))")
                 }
             }
         } else if expectedError != nil {
-            if let expectedEffects = expected["effects"], !(expectedEffects is [Any] && (expectedEffects as! [Any]).isEmpty) {
-                throw DemoTourError.failure("Step \(step.index) expected effects on error step")
+            if let expectedEffects = expected["effects"], !(expectedEffects is [Any] && (expectedEffects as? [Any] ?? []).isEmpty) {
+                mismatches.append("effects: expected no effects on error step but expected \(DemoTourJSON.renderJSON(expectedEffects))")
             }
+        }
+        if !mismatches.isEmpty {
+            let message = "Step \(step.index) mismatch:\n" + mismatches.joined(separator: "\n")
+            print(message)
+            throw DemoTourError.failure(message)
         }
     }
 
