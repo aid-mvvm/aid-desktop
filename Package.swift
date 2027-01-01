@@ -42,7 +42,21 @@ var targets: [Target] = [
     ),
 ]
 
+var products: [Product] = [
+    .library(
+        name: "AIDDesktop",
+        targets: ["AIDDesktop"]
+    ),
+]
+
 if hasSampleBindings {
+    products.append(
+        .library(
+            name: "DesktopItemsSampleApp",
+            targets: ["DesktopItemsSampleApp"]
+        )
+    )
+
     let libDir = packageRoot
         .appendingPathComponent(".generated/sample-bindings/lib")
         .path
@@ -97,12 +111,7 @@ let package = Package(
     platforms: [
         .macOS(.v13),
     ],
-    products: [
-        .library(
-            name: "AIDDesktop",
-            targets: ["AIDDesktop"]
-        ),
-    ],
+    products: products,
     dependencies: [
         aidIOSDependency,
     ],
