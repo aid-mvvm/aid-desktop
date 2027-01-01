@@ -40,6 +40,26 @@ internal enum DemoTourJSON {
             return .selectTab(tabId: TabId(value: try stringField(dict, "tab_id")))
         case "close_tab":
             return .closeTab(tabId: TabId(value: try stringField(dict, "tab_id")))
+        case "reorder_tab":
+            guard let rawIndex = dict["to_index"] else {
+                throw DemoTourError.missingField("to_index")
+            }
+            let toIndex: UInt32
+            if let number = rawIndex as? NSNumber {
+                guard number.doubleValue.truncatingRemainder(dividingBy: 1) == 0,
+                      let value = UInt32(exactly: number.int64Value) else {
+                    throw DemoTourError.invalid("Invalid to_index")
+                }
+                toIndex = value
+            } else if let intValue = rawIndex as? Int {
+                guard let value = UInt32(exactly: intValue) else {
+                    throw DemoTourError.invalid("Invalid to_index")
+                }
+                toIndex = value
+            } else {
+                throw DemoTourError.invalid("Invalid to_index")
+            }
+            return .reorderTab(tabId: try parseTabId(dict["tab_id"]), toIndex: toIndex)
         case "close_other_tabs":
             return .closeOtherTabs(tabId: TabId(value: try stringField(dict, "tab_id")))
         case "open_deep_link":
