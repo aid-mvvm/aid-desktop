@@ -61,7 +61,39 @@ public struct DesktopItemsScreenshotView: View {
 
             Divider()
 
-            DesktopTabStrip(workspace: controller.tabs)
+            // Screenshot-only tab row: ImageRenderer does not draw the
+            // contents of the horizontal ScrollView inside
+            // DesktopTabStrip, so draw the same snapshot directly
+            // without a ScrollView.
+            HStack(spacing: 4) {
+                ForEach(controller.tabs.snapshot.tabs, id: \.identifier) { item in
+                    let isActive = controller.tabs.snapshot.activeTabID == item.identifier
+                    HStack(spacing: 6) {
+                        Text(item.title)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+
+                        if !item.isPinnedHome {
+                            Image(systemName: "xmark")
+                                .font(.caption2)
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(
+                        isActive ? Color.accentColor.opacity(0.18) : Color.clear,
+                        in: Capsule()
+                    )
+                    .foregroundStyle(isActive ? Color.accentColor : .primary)
+                }
+
+                if controller.tabs.snapshot.allowsNewTab {
+                    Image(systemName: "plus")
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, maxHeight: 32, alignment: .leading)
 
             Divider()
 
