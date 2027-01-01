@@ -192,16 +192,16 @@ public final class DemoTourSession {
             do { outcome = try controller.store.dispatch(event) } catch { thrownError = error }
         case .apiResponse(let effectId, let response):
             do {
-                outcome = try controller.store.binding.submitApiResponse(effectId: effectId, response: response)
+                outcome = try controller.binding.submitApiResponse(effectId: effectId, response: response)
                 controller.store.refreshSnapshot()
             } catch { thrownError = error }
         case .effectResult(let effectId, let event):
             do {
-                outcome = try controller.store.binding.submitEffectResult(effectId: effectId, event: event)
+                outcome = try controller.binding.submitEffectResult(effectId: effectId, event: event)
                 controller.store.refreshSnapshot()
             } catch { thrownError = error }
         case .saveTabs:
-            savedTabsJSON = controller.store.binding.saveTabs()
+            do { savedTabsJSON = try controller.binding.saveTabs() } catch { thrownError = error }
         case .restoreSavedTabs:
             guard let saved = savedTabsJSON else {
                 throw recordFailure("Step \(step.index) restore_saved_tabs with no saved tabs")
@@ -210,22 +210,25 @@ public final class DemoTourSession {
         case .dispatchWithObserver(let event, let queuedEvent, _):
             lastObserverQueued = false
             let state = ObserverState()
-            let token = controller.store.binding.addSnapshotObserver { _ in
-                guard !state.fired else { return }
-                state.fired = true
-                // Dispatch through the store; the store queues re-entrant
-                // dispatches made from an observer notification.
-                if let queuedOutcome = try? controller.store.dispatch(queuedEvent) {
-                    state.queued = queuedOutcome.queued
+            let token = controller.binding.addSnapshotObserver { _ in
+                MainActor.assumeIsolated {
+                    guard !state.fired else { return }
+                    state.fired = true
+                    // Dispatch through the store; the store queues re-entrant
+                    // dispatches made from an observer notification.
+                    if let queuedOutcome = try? controller.store.dispatch(queuedEvent) {
+                        state.queued = queuedOutcome.queued
+                    }
                 }
             }
             do { outcome = try controller.store.dispatch(event) } catch { thrownError = error }
-            controller.store.binding.removeSnapshotObserver(token)
+            controller.binding.removeSnapshotObserver(token)
             lastObserverQueued = state.queued
         }
         if let outcome {
             controller.store.refreshSnapshot()
         }
+        controller.refreshTabSnapshot()
         do {
             try verify(step: step, outcome: outcome, thrownError: thrownError)
         } catch {
@@ -261,7 +264,7 @@ public final class DemoTourSession {
         guard let controller else {
             throw DemoTourError.failure("Controller is not attached")
         }
-        let snapshot = controller.store.binding.snapshot()
+        let snapshot = controller.binding.snapshot()
         if let expectedState = expected["state"] {
             guard DemoTourJSON.jsonEqual(DemoTourJSON.stateJSON(snapshot.state), expectedState) else {
                 throw DemoTourError.failure("Step \(step.index) state mismatch")

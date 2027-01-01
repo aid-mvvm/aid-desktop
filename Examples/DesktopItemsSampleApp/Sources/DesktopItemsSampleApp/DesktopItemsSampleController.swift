@@ -13,8 +13,9 @@ public final class DesktopItemsSampleController: ObservableObject {
 
     @Published public var mode: SampleTransportMode = .success
     @Published public var lastTransportMessage: String?
+    public private(set) var demoTour: DemoTourSession?
 
-    private let binding: ItemsAppBinding
+    internal let binding: ItemsAppBinding
     private let transport: BundledSampleTransport
     private let tabEventForwarder: TabEventForwarder
 
@@ -29,9 +30,16 @@ public final class DesktopItemsSampleController: ObservableObject {
     public init(
         config: SampleConfig = SampleConfig(apiBaseUrl: "https://example.invalid", environment: "sample", maxItems: 50),
         transport: BundledSampleTransport = BundledSampleTransport(),
-        mode: SampleTransportMode = .success
+        mode: SampleTransportMode = .success,
+        demoTourData: Data? = nil
     ) throws {
-        let app = try ItemsApp(config: config)
+        let effectiveConfig: SampleConfig
+        if let demoTourData {
+            effectiveConfig = try DemoTourSession.config(from: demoTourData)
+        } else {
+            effectiveConfig = config
+        }
+        let app = try ItemsApp(config: effectiveConfig)
         let binding = ItemsAppBinding(app: app)
         let store = ClientCoreStore(binding: binding)
         let adapter = ClientCoreNavigationAdapter(
@@ -54,6 +62,7 @@ public final class DesktopItemsSampleController: ObservableObject {
         self.adapter = adapter
         self.navigation = navigation
         self.mode = mode
+        self.demoTour = nil
         // Create the workspace without capturing `self`: forward events
         // through a forwarder object, and install the `self`-capturing
         // handler (weakly) only after all stored properties are set.
@@ -68,10 +77,29 @@ public final class DesktopItemsSampleController: ObservableObject {
         forwarder.handler = { [weak self] stripEvent in
             self?.handleTabWorkspaceEvent(stripEvent)
         }
+        if let demoTourData {
+            let session = try DemoTourSession(data: demoTourData)
+            self.demoTour = session
+            session.controller = self
+        }
+    }
+
+    public static func makeDemoTour() throws -> DesktopItemsSampleController {
+        let controller = try DesktopItemsSampleController(demoTourData: try DemoTourSession.loadFixtureData())
+        guard let controlDir = ProcessInfo.processInfo.environment["AID_DEMO_CONTROL_DIR"], !controlDir.isEmpty else {
+            throw DemoTourError.invalid("Demo mode requires AID_DEMO_CONTROL_DIR to be set")
+        }
+        controller.demoTour?.startControl(directory: URL(fileURLWithPath: controlDir))
+        return controller
     }
 
     private func handleTabWorkspaceEvent(_ stripEvent: DesktopTabWorkspaceEvent) {
         guard let event = DesktopItemsTabMapping.event(for: stripEvent, in: store.state.tabs) else {
+            return
+        }
+        if let demoTour {
+            _ = try? demoTour.performUIEvent(event)
+            refreshTabSnapshot()
             return
         }
         guard let outcome = try? store.dispatch(event) else {
@@ -87,6 +115,11 @@ public final class DesktopItemsSampleController: ObservableObject {
     }
 
     public func selectTab(_ tabId: String) {
+        if let demoTour {
+            _ = try? demoTour.performUIEvent(.selectTab(tabId: TabId(value: tabId)))
+            refreshTabSnapshot()
+            return
+        }
         guard let outcome = try? store.dispatch(.selectTab(tabId: TabId(value: tabId))) else {
             refreshTabSnapshot()
             return
@@ -96,6 +129,11 @@ public final class DesktopItemsSampleController: ObservableObject {
     }
 
     public func closeTab(_ tabId: String) {
+        if let demoTour {
+            _ = try? demoTour.performUIEvent(.closeTab(tabId: TabId(value: tabId)))
+            refreshTabSnapshot()
+            return
+        }
         guard let outcome = try? store.dispatch(.closeTab(tabId: TabId(value: tabId))) else {
             refreshTabSnapshot()
             return
@@ -120,6 +158,11 @@ public final class DesktopItemsSampleController: ObservableObject {
     }
 
     public func loadList(executeEffects: Bool = true) throws {
+        if let demoTour {
+            try demoTour.performUIEvent(.loadList)
+            refreshTabSnapshot()
+            return
+        }
         let outcome = try store.dispatch(.loadList)
         if executeEffects {
             self.executeEffects(outcome.effects)
@@ -128,6 +171,11 @@ public final class DesktopItemsSampleController: ObservableObject {
     }
 
     public func openItem(_ itemId: String, executeEffects: Bool = true) throws {
+        if let demoTour {
+            try demoTour.performUIEvent(.openItem(itemId: itemId))
+            refreshTabSnapshot()
+            return
+        }
         let outcome = try store.dispatch(.openItem(itemId: itemId))
         if executeEffects {
             self.executeEffects(outcome.effects)
@@ -136,6 +184,11 @@ public final class DesktopItemsSampleController: ObservableObject {
     }
 
     public func retryDetail(_ itemId: String, executeEffects: Bool = true) throws {
+        if let demoTour {
+            try demoTour.performUIEvent(.loadDetail(itemId: itemId))
+            refreshTabSnapshot()
+            return
+        }
         let outcome = try store.dispatch(.loadDetail(itemId: itemId))
         if executeEffects {
             self.executeEffects(outcome.effects)
@@ -144,11 +197,21 @@ public final class DesktopItemsSampleController: ObservableObject {
     }
 
     public func goBack() {
+        if let demoTour {
+            _ = try? demoTour.performUIEvent(.back)
+            refreshTabSnapshot()
+            return
+        }
         _ = try? navigation.performBack()
         refreshTabSnapshot()
     }
 
     public func openDeepLink(_ url: URL, executeEffects: Bool = true) throws {
+        if let demoTour {
+            try demoTour.performUIEvent(.openDeepLink(url: Self.normalizeDeepLink(url)))
+            refreshTabSnapshot()
+            return
+        }
         let outcome = try navigation.openDeepLink(url)
         if executeEffects {
             self.executeEffects(outcome.effects)
