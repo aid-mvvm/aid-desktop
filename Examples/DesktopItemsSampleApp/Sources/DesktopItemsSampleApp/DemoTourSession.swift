@@ -167,12 +167,9 @@ public final class DemoTourSession {
             break
         case .event(let event):
             switch event {
-            case .navigate(let action):
-                switch action {
-                case .push: break
-                default: throw recordFailure("Scripted step \(step.index) navigate action is not push")
-                }
-            case .closeTab:
+            case .navigate:
+                break
+            case .closeTab, .selectTab, .openItem, .openDeepLink:
                 break
             default:
                 throw recordFailure("Scripted step \(step.index) is not allowed as scripted")
