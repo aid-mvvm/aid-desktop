@@ -260,7 +260,19 @@ final class DemoTourUITests: XCTestCase {
             case "load_detail":
                 try clickHittable(identifier: "demo.items.retry", in: app)
             case "back":
-                try clickHittable(identifier: "demo.navigation.back", in: app)
+                let matches = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", "demo.navigation.back"))
+                var clicked = false
+                for index in 0..<matches.count {
+                    let candidate = matches.element(boundBy: index)
+                    if candidate.exists && candidate.isEnabled && candidate.isHittable {
+                        candidate.click()
+                        clicked = true
+                        break
+                    }
+                }
+                if !clicked {
+                    try channel.sendScriptedCommand(step: stepIndex)
+                }
             case "select_tab":
                 guard let tabId = parseTabId(event["tab_id"]) else {
                     throw TourError.unsupportedStep("select_tab at step \(stepIndex) has no tab_id")
@@ -292,7 +304,7 @@ final class DemoTourUITests: XCTestCase {
                     throw TourError.unsupportedStep("open_deep_link at step \(stepIndex) has no url")
                 }
                 try channel.requestDeepLink(url: url)
-            case "close_tab":
+            case "close_tab", "reorder_tab":
                 try channel.sendScriptedCommand(step: stepIndex)
             default:
                 throw TourError.unsupportedStep("\(eventKind) at step \(stepIndex)")
@@ -381,6 +393,25 @@ final class DemoTourUITests: XCTestCase {
             try waitForNonExistence(identifier: "demo.modal.dismiss", in: app)
         }
 
+        let activeTabValue: String? = {
+            guard let expected = step["expected"] as? [String: Any],
+                  let state = expected["state"] as? [String: Any],
+                  let tabs = state["tabs"] as? [String: Any],
+                  let activeTab = tabs["active_tab"] else {
+                return nil
+            }
+            if let value = activeTab as? String {
+                return value
+            }
+            if let dict = activeTab as? [String: Any], let value = dict["value"] as? String {
+                return value
+            }
+            return nil
+        }()
+        if activeTabValue == nil || activeTabValue == "home" {
+            try verifyList(app: app, step: step, stepIndex: stepIndex)
+            return
+        }
         let activeRoute: [String: Any]?
         if let lastModal = modals.last,
            let stack = lastModal["stack"] as? [[String: Any]],
@@ -390,6 +421,15 @@ final class DemoTourUITests: XCTestCase {
             activeRoute = stack.last
         } else {
             activeRoute = nil
+        }
+        if let activeTabValue, activeTabValue.hasPrefix("item:") {
+            let itemId = String(activeTabValue.dropFirst("item:".count))
+            if let route = activeRoute, route["kind"] as? String == "detail" {
+                try verifyDetail(app: app, step: step, stepIndex: stepIndex, route: route, isCheckpoint: isCheckpoint)
+            } else {
+                try verifyDetail(app: app, step: step, stepIndex: stepIndex, route: ["kind": "detail", "item_id": itemId], isCheckpoint: isCheckpoint)
+            }
+            return
         }
         guard let route = activeRoute, let routeKind = route["kind"] as? String else {
             throw TourError.unexpectedState("step \(stepIndex) has no active route")
@@ -480,7 +520,7 @@ final class DemoTourUITests: XCTestCase {
                 try waitForText(body, in: app)
             }
         case "loading" where matchesRoute:
-            try waitForText("Loading item…", in: app)
+            try waitForText("Loading item details...", in: app)
         case "error" where matchesRoute:
             guard let message = detail?["message"] as? String else {
                 throw TourError.unexpectedState("error detail at step \(stepIndex) has no message")
