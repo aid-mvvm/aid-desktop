@@ -14,16 +14,27 @@ public struct DesktopItemsRootView: View {
     }
 
     public var body: some View {
-        NavigationSplitView {
-            DesktopItemsSidebarView(controller: controller)
-        } detail: {
-            DesktopItemDetailView(controller: controller, itemId: controller.activeDetailItemId)
+        DesktopTabContainer(workspace: controller.tabs) { activeItem in
+            if activeItem.isPinnedHome {
+                DesktopItemsSidebarView(controller: controller)
+            } else {
+                let itemId: String? = {
+                    let raw = activeItem.identifier.rawValue
+                    if raw.hasPrefix("item:") {
+                        let suffix = String(raw.dropFirst("item:".count))
+                        return suffix.isEmpty ? controller.activeDetailItemId : suffix
+                    }
+                    return controller.activeDetailItemId
+                }()
+                DesktopItemDetailView(controller: controller, itemId: itemId)
+            }
         }
         .task {
             if case .idle = controller.store.state.list {
                 try? controller.loadList()
             }
         }
+        .desktopTabStrip(controller.tabs)
         .frame(minWidth: 760, minHeight: 480)
     }
 }
@@ -50,14 +61,57 @@ public struct DesktopItemsScreenshotView: View {
 
             Divider()
 
-            HStack(spacing: 0) {
-                DesktopItemsSidebarView(controller: controller, scrollable: false)
-                    .frame(width: 320)
+            // Screenshot-only tab row: ImageRenderer does not draw the
+            // contents of the horizontal ScrollView inside
+            // DesktopTabStrip, so draw the same snapshot directly
+            // without a ScrollView.
+            HStack(spacing: 4) {
+                ForEach(controller.tabs.snapshot.tabs, id: \.identifier) { item in
+                    let isActive = controller.tabs.snapshot.activeTabID == item.identifier
+                    HStack(spacing: 6) {
+                        Text(item.title)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
 
-                Divider()
+                        if !item.isPinnedHome {
+                            Image(systemName: "xmark")
+                                .font(.caption2)
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(
+                        isActive ? Color.accentColor.opacity(0.18) : Color.clear,
+                        in: Capsule()
+                    )
+                    .foregroundStyle(isActive ? Color.accentColor : .primary)
+                }
 
-                DesktopItemDetailView(controller: controller, itemId: controller.activeDetailItemId, scrollable: false)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if controller.tabs.snapshot.allowsNewTab {
+                    Image(systemName: "plus")
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, maxHeight: 32, alignment: .leading)
+
+            Divider()
+
+            DesktopTabContainer(workspace: controller.tabs) { activeItem in
+                if activeItem.isPinnedHome {
+                    DesktopItemsSidebarView(controller: controller, scrollable: false)
+                        .frame(width: 320, alignment: .topLeading)
+                } else {
+                    let itemId: String? = {
+                        let raw = activeItem.identifier.rawValue
+                        if raw.hasPrefix("item:") {
+                            let suffix = String(raw.dropFirst("item:".count))
+                            return suffix.isEmpty ? controller.activeDetailItemId : suffix
+                        }
+                        return controller.activeDetailItemId
+                    }()
+                    DesktopItemDetailView(controller: controller, itemId: itemId, scrollable: false)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

@@ -31,6 +31,7 @@ final class DesktopItemsSampleFlowTests: XCTestCase {
         XCTAssertEqual(items.count, 3)
         XCTAssertNil(controller.activeDetailItemId)
 
+        // Opening an item opens a document tab for that item and makes it active.
         try controller.openItem("item-1")
         XCTAssertEqual(controller.activeDetailItemId, "item-1")
         guard case .loaded(let item) = controller.store.state.detail else {
@@ -38,10 +39,25 @@ final class DesktopItemsSampleFlowTests: XCTestCase {
             return
         }
         XCTAssertEqual(item.id, "item-1")
-        XCTAssertTrue(controller.navigation.canGoBack)
+        XCTAssertTrue(controller.tabs.snapshot.tabs.contains { $0.identifier.rawValue == "item:item-1" })
+        XCTAssertEqual(controller.tabs.snapshot.activeTabID?.rawValue, "item:item-1")
 
-        controller.goBack()
+        // Back on a detail tab root fails with CannotPopRoot and does not
+        // return to the list; the detail tab stays active.
+        XCTAssertThrowsError(try controller.navigation.performBack()) { error in
+            let description = String(describing: error)
+            XCTAssertTrue(
+                description.contains("CannotPopRoot") || description.contains("cannotPopRoot"),
+                "Expected CannotPopRoot, got \(description)"
+            )
+        }
+        XCTAssertEqual(controller.activeDetailItemId, "item-1")
+        XCTAssertEqual(controller.tabs.snapshot.activeTabID?.rawValue, "item:item-1")
+
+        // Returning to the list is done by selecting the pinned home tab.
+        controller.selectHomeTab()
         XCTAssertNil(controller.activeDetailItemId)
+        XCTAssertEqual(controller.tabs.snapshot.activeTabID?.rawValue, "home")
         XCTAssertFalse(controller.navigation.canGoBack)
     }
 
@@ -103,7 +119,17 @@ final class DesktopItemsSampleFlowTests: XCTestCase {
             return
         }
         XCTAssertEqual(item.id, "item-2")
-        XCTAssertTrue(controller.navigation.canGoBack)
+        XCTAssertFalse(controller.navigation.canGoBack)
+        XCTAssertTrue(controller.tabs.snapshot.tabs.contains { $0.identifier.rawValue == "item:item-2" })
+        XCTAssertEqual(controller.tabs.snapshot.activeTabID?.rawValue, "item:item-2")
+
+        // A second deep link to the same item focuses the existing tab
+        // instead of opening a duplicate.
+        let tabCountBefore = controller.tabs.snapshot.tabs.count
+        try controller.openDeepLink(URL(string: "aid://items/detail?id=item-2")!)
+        XCTAssertEqual(controller.tabs.snapshot.tabs.count, tabCountBefore)
+        XCTAssertEqual(controller.activeDetailItemId, "item-2")
+        XCTAssertEqual(controller.tabs.snapshot.activeTabID?.rawValue, "item:item-2")
     }
 
     func testCloseCancelsInFlightEffects() throws {
@@ -122,6 +148,12 @@ final class DesktopItemsSampleFlowTests: XCTestCase {
         let detailController = try makeController(mode: .success)
         try detailController.loadList()
         try detailController.openDeepLink(URL(string: "aid://items/detail?id=item-2")!)
+
+        // The detail screenshot is rendered with a document tab open, so
+        // the tab strip (home plus the item tab) is present in the view.
+        XCTAssertGreaterThan(detailController.tabs.snapshot.tabs.count, 1)
+        XCTAssertEqual(detailController.tabs.snapshot.activeTabID?.rawValue, "item:item-2")
+        XCTAssertEqual(detailController.activeDetailItemId, "item-2")
 
         let cases: [(controller: DesktopItemsSampleController, colorScheme: ColorScheme, filename: String)] = [
             (listController, .light, "desktop-items-list-light.png"),

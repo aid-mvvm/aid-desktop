@@ -162,7 +162,7 @@ public struct DesktopTabStripModifier: ViewModifier {
 
 public extension View {
     /// Opt this view's window into the SwiftUI title-bar tab strip.
-    func desktopTabStrip(_ workspace: DesktopTabWorkspace) -> some View {
+    public func desktopTabStrip(_ workspace: DesktopTabWorkspace) -> some View {
         modifier(DesktopTabStripModifier(workspace: workspace))
     }
 }
