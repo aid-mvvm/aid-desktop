@@ -117,7 +117,9 @@ private struct TabChip: View {
                 guard let raw = object as? NSString,
                       let draggedID = DesktopTabID(raw as String),
                       draggedID != item.identifier else { return }
-                onDrop(draggedID)
+                Task { @MainActor in
+                    onDrop(draggedID)
+                }
             }
             return true
         }

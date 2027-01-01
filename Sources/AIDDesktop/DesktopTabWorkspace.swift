@@ -103,15 +103,15 @@ public final class DesktopTabWorkspace: ObservableObject, @unchecked Sendable {
         self.eventHandler = eventHandler
     }
 
-    public init(snapshot: DesktopTabWorkspaceSnapshot, handler: @escaping EventHandler) {
+    public convenience init(snapshot: DesktopTabWorkspaceSnapshot, handler: @escaping EventHandler) {
         self.init(snapshot: snapshot, eventHandler: handler)
     }
 
-    public init(eventHandler: @escaping EventHandler) {
+    public convenience init(eventHandler: @escaping EventHandler) {
         self.init(snapshot: DesktopTabWorkspaceSnapshot(tabs: [], activeTabID: nil, allowsNewTab: true), eventHandler: eventHandler)
     }
 
-    public init(handler: @escaping EventHandler) {
+    public convenience init(handler: @escaping EventHandler) {
         self.init(eventHandler: handler)
     }
 
