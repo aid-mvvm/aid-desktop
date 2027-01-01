@@ -4,22 +4,52 @@ import DesktopItemsSampleApp
 
 @main
 struct DesktopItemsSampleAppMain: App {
-    @StateObject private var controller: DesktopItemsSampleController
+    private let controller: DesktopItemsSampleController?
+    private let errorMessage: String?
 
     init() {
-        _controller = StateObject(wrappedValue: try! DesktopItemsSampleController())
+        if ProcessInfo.processInfo.arguments.contains("--demo-tour") {
+            do {
+                controller = try DesktopItemsSampleController.makeDemoTour()
+                errorMessage = nil
+            } catch {
+                controller = nil
+                errorMessage = "Demo tour could not be started: \(error.localizedDescription)"
+            }
+        } else {
+            do {
+                controller = try DesktopItemsSampleController()
+                errorMessage = nil
+            } catch {
+                controller = nil
+                errorMessage = "The sample app could not be started: \(error.localizedDescription)"
+            }
+        }
     }
 
     var body: some Scene {
         DesktopWindow("AID Items Sample") {
-            DesktopItemsRootView(controller: controller)
-                .desktopDeepLinks { url in
-                    try? controller.openDeepLink(url)
-                }
+            if let controller {
+                DesktopItemsRootView(controller: controller)
+                    .frame(width: 1024, height: 680)
+                    .desktopDeepLinks { url in
+                        try? controller.openDeepLink(url)
+                    }
+            } else {
+                Text(errorMessage ?? "The sample app could not be started.")
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(24)
+            }
         }
+        .windowResizability(.contentSize)
+        .defaultSize(width: 1024, height: 680)
         .commands {
-            DesktopBackCommands(navigation: controller.navigation)
-            DesktopTabCommands(workspace: controller.tabs)
+            if let controller {
+                DesktopBackCommands(navigation: controller.navigation)
+                DesktopTabCommands(workspace: controller.tabs)
+            }
         }
     }
 }

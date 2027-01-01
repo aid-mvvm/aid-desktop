@@ -30,12 +30,52 @@ public struct DesktopItemsRootView: View {
             }
         }
         .task {
-            if case .idle = controller.store.state.list {
+            if controller.demoTour == nil, case .idle = controller.store.state.list {
                 try? controller.loadList()
             }
         }
+        .sheet(
+            isPresented: Binding(
+                get: { !controller.adapter.modals.isEmpty },
+                set: { isPresented in
+                    if !isPresented {
+                        controller.dismissDemoModal()
+                    }
+                }
+            )
+        ) {
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Items")
+                        .font(.title.bold())
+                    Spacer()
+                    Button("Done") {
+                        controller.dismissDemoModal()
+                    }
+                    .accessibilityIdentifier("demo.modal.dismiss")
+                    .accessibilityLabel("Done")
+                }
+                .padding(16)
+                Divider()
+                DesktopItemsSidebarView(controller: controller)
+            }
+            .accessibilityIdentifier("demo.modal")
+        }
         .desktopTabStrip(controller.tabs)
         .frame(minWidth: 760, minHeight: 480)
+    }
+}
+
+@MainActor
+extension DesktopItemsSampleController {
+    func dismissDemoModal() {
+        if let demoTour {
+            _ = try? demoTour.performUIEvent(.navigate(action: .dismissModal))
+            refreshTabSnapshot()
+            return
+        }
+        _ = try? store.dispatch(.navigate(action: .dismissModal))
+        refreshTabSnapshot()
     }
 }
 

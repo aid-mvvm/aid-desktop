@@ -18,9 +18,12 @@ public struct DesktopItemsSidebarView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             header
-            transportControls
-            Divider()
+            if controller.demoTour == nil {
+                transportControls
+                Divider()
+            }
             listContent
+                .accessibilityIdentifier("demo.items.list")
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -76,8 +79,13 @@ public struct DesktopItemsSidebarView: View {
                 Button("Reload") {
                     try? controller.loadList()
                 }
-                Button("Deep Link Item 2") {
-                    try? controller.openDeepLink(URL(string: "aid://items/detail?id=item-2")!)
+                .accessibilityIdentifier("demo.items.refresh")
+                .accessibilityLabel("Reload")
+                if controller.demoTour == nil {
+                    Button("Deep Link Item 2") {
+                        try? controller.openDeepLink(URL(string: "aid://items/detail?id=item-2")!)
+                    }
+                    .accessibilityLabel("Deep Link Item 2")
                 }
             }
         }
@@ -93,6 +101,8 @@ public struct DesktopItemsSidebarView: View {
                 Button("Load Items") {
                     try? controller.loadList()
                 }
+                .accessibilityIdentifier("demo.items.refresh")
+                .accessibilityLabel("Load Items")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         case .loading:
@@ -112,6 +122,8 @@ public struct DesktopItemsSidebarView: View {
                 Button("Reload") {
                     try? controller.loadList()
                 }
+                .accessibilityIdentifier("demo.items.refresh")
+                .accessibilityLabel("Reload")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .error(let message):
@@ -128,6 +140,8 @@ public struct DesktopItemsSidebarView: View {
                 Button("Retry") {
                     try? controller.loadList()
                 }
+                .accessibilityIdentifier("demo.items.retry")
+                .accessibilityLabel("Retry")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .loaded(let items):
@@ -166,6 +180,8 @@ public struct DesktopItemsSidebarView: View {
                     .contentShape(RoundedRectangle(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("demo.items.item.\(item.id)")
+                .accessibilityLabel(item.title)
             }
         }
     }

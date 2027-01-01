@@ -11,6 +11,7 @@ final class DesktopItemsDemoTourReplayTests: XCTestCase {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
+            .deletingLastPathComponent()
             .appendingPathComponent("fixtures/demo/demo_tour.json")
     }
 

@@ -26,6 +26,7 @@ public struct DesktopItemDetailView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Color(nsColor: .windowBackgroundColor))
+            .accessibilityIdentifier("demo.items.detail")
         } else {
             VStack(spacing: 12) {
                 Image(systemName: "doc.text.magnifyingglass")
@@ -49,6 +50,8 @@ public struct DesktopItemDetailView: View {
                 controller.goBack()
             }
             .disabled(!controller.navigation.canGoBack)
+            .accessibilityIdentifier("demo.navigation.back")
+            .accessibilityLabel("Back")
 
             Text(itemId)
                 .font(.caption.bold())
@@ -79,6 +82,8 @@ public struct DesktopItemDetailView: View {
                 Button("Retry") {
                     try? controller.retryDetail(failedId)
                 }
+                .accessibilityIdentifier("demo.items.retry")
+                .accessibilityLabel("Retry")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .loaded(let item):
