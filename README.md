@@ -18,6 +18,8 @@ Every interaction sends an event through the app-provided handler. The view does
 
 Place the strip in the title bar with the `desktopTabStrip` modifier, or use `DesktopTabStrip` directly. `DesktopTabContainer` shows the active tab content. Each tab's content should render its own navigation stack with `DesktopNavigationView`.
 
+The [DesktopItems sample](Examples/DesktopItemsSampleApp/README.md) shows this mapping in practice: it maps its client-core tab workspace onto `DesktopTabWorkspaceSnapshot` and maps strip events back to sample events.
+
 Keyboard shortcuts, installed via `DesktopTabCommands`:
 
 | Shortcut | Behavior |

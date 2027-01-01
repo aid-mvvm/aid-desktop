@@ -14,16 +14,27 @@ public struct DesktopItemsRootView: View {
     }
 
     public var body: some View {
-        NavigationSplitView {
-            DesktopItemsSidebarView(controller: controller)
-        } detail: {
-            DesktopItemDetailView(controller: controller, itemId: controller.activeDetailItemId)
+        DesktopTabContainer(workspace: controller.tabs) { activeItem in
+            if activeItem.isPinnedHome {
+                DesktopItemsSidebarView(controller: controller)
+            } else {
+                let itemId: String? = {
+                    let raw = activeItem.identifier.rawValue
+                    if raw.hasPrefix("item:") {
+                        let suffix = String(raw.dropFirst("item:".count))
+                        return suffix.isEmpty ? controller.activeDetailItemId : suffix
+                    }
+                    return controller.activeDetailItemId
+                }()
+                DesktopItemDetailView(controller: controller, itemId: itemId)
+            }
         }
         .task {
             if case .idle = controller.store.state.list {
                 try? controller.loadList()
             }
         }
+        .desktopTabStrip(controller.tabs)
         .frame(minWidth: 760, minHeight: 480)
     }
 }
@@ -50,14 +61,25 @@ public struct DesktopItemsScreenshotView: View {
 
             Divider()
 
-            HStack(spacing: 0) {
-                DesktopItemsSidebarView(controller: controller, scrollable: false)
-                    .frame(width: 320)
+            DesktopTabStrip(workspace: controller.tabs)
 
-                Divider()
+            Divider()
 
-                DesktopItemDetailView(controller: controller, itemId: controller.activeDetailItemId, scrollable: false)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            DesktopTabContainer(workspace: controller.tabs) { activeItem in
+                if activeItem.isPinnedHome {
+                    DesktopItemsSidebarView(controller: controller, scrollable: false)
+                        .frame(width: 320, alignment: .topLeading)
+                } else {
+                    let itemId: String? = {
+                        let raw = activeItem.identifier.rawValue
+                        if raw.hasPrefix("item:") {
+                            let suffix = String(raw.dropFirst("item:".count))
+                            return suffix.isEmpty ? controller.activeDetailItemId : suffix
+                        }
+                        return controller.activeDetailItemId
+                    }()
+                    DesktopItemDetailView(controller: controller, itemId: itemId, scrollable: false)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

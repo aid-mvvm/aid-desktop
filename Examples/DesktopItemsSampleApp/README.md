@@ -12,6 +12,8 @@ Generated bindings are not committed. Generate them locally from pinned checkout
 
 This produces a single generated Rust binary (`libsample_client_core`) and the Swift bindings under `.generated/sample-bindings/`, which the sample app targets link against.
 
+The sample bindings are generated from the aid-mvvm commit pinned in `.github/workflows/swift-ci.yml`: `cc0670af689036d3dd9706b4f55cff84e9f3562d`.
+
 ## Building and testing
 
 Build the `@main` macOS app runner:
@@ -41,3 +43,12 @@ The bundled sample transport simulates the backend with three modes:
 - `.success` — returns sample items and item details.
 - `.empty` — returns an empty item list.
 - `.error` — returns a `503` response, exercising the error/retry path.
+
+## Document-tab pattern
+
+The sample opts into the title-bar tab strip with `.desktopTabStrip(controller.tabs)` and installs `DesktopTabCommands`.
+
+- The pinned home tab shows the items list. Opening an item, or a deep link `aid://items/detail?id=...`, opens or focuses that item's document tab.
+- `DesktopItemsTabMapping` maps the sample client-core `ItemsTabWorkspace` (`state.tabs`) onto `DesktopTabWorkspaceSnapshot`, and maps strip events back to sample events: select -> `SelectTab`, close -> `CloseTab`, reorder -> `ReorderTab`, selectNext -> `SelectNextTab`, selectPrevious -> `SelectPreviousTab`, and selectPosition -> `SelectTab` for the tab at that 1-based position. `createNewTab` is ignored because `allowsNewTab` is false; document tabs open by opening an item. The strip has no close-others event, so `CloseOtherTabs` is not produced by the strip.
+- Back on a detail tab root fails with `CannotPopRoot`. Selecting the pinned home tab returns to the list.
+- Command-W keeps the AID-126 behavior: it closes the active document tab; when the pinned home tab is active, or no document tabs are open, it falls through to the standard close-window action.

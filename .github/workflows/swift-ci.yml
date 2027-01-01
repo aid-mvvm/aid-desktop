@@ -53,7 +53,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: aid-mvvm/aid-mvvm
-          ref: 8b4be82365eee9c3debb8076350a6ed7fe113a3b
+          ref: cc0670af689036d3dd9706b4f55cff84e9f3562d
           path: .generated/aid-mvvm
           persist-credentials: false
 

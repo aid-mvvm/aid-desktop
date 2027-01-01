@@ -19,6 +19,7 @@ struct DesktopItemsSampleAppMain: App {
         }
         .commands {
             DesktopBackCommands(navigation: controller.navigation)
+            DesktopTabCommands(workspace: controller.tabs)
         }
     }
 }
