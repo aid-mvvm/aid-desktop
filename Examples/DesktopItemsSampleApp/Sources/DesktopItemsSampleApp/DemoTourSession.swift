@@ -169,7 +169,7 @@ public final class DemoTourSession {
             switch event {
             case .navigate:
                 break
-            case .closeTab, .selectTab, .openItem, .openDeepLink:
+            case .closeTab, .selectTab, .openItem, .openDeepLink, .back, .reorderTab:
                 break
             default:
                 throw recordFailure("Scripted step \(step.index) is not allowed as scripted")
