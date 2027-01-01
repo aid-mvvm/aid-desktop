@@ -6,6 +6,30 @@ The package depends on [aid-ios](https://github.com/aid-mvvm/aid-ios) at revisio
 
 Desktop behavior covers windows, menus, keyboard shortcuts, deep links, and sheets for modals. DesktopNavigationView renders navigation through ClientCoreNavigationView. On macOS, modals are presented as sheets. The Back menu command uses Command-[ and sends the configured back event to the router. Deep links opened by the app are sent to the router through openDeepLink.
 
+## Title-bar tab strip
+
+Apps opt in to the title-bar tab strip. Single-window apps that do not use the tab strip keep working unchanged.
+
+The strip is SwiftUI for macOS 13 or later and does not use native `NSWindow` tabbing. It renders a snapshot supplied by the app: a pinned home tab, document tabs with titles and close buttons, and the active tab highlighted. The snapshot type is owned by aid-desktop, so the wrapper does not depend on a router document-tab API. The app maps its own tab workspace snapshot into this model.
+
+The pinned home tab cannot be closed and stays first. Document tabs can be dragged to reorder. Overflow scrolls horizontally.
+
+Every interaction sends an event through the app-provided handler. The view does not keep navigation state of its own. The app updates the snapshot after the core handles the event.
+
+Place the strip in the title bar with the `desktopTabStrip` modifier, or use `DesktopTabStrip` directly. `DesktopTabContainer` shows the active tab content. Each tab's content should render its own navigation stack with `DesktopNavigationView`.
+
+Keyboard shortcuts, installed via `DesktopTabCommands`:
+
+- Command-T: new tab, when the app allows it
+- Command-W: close the active tab
+- Control-Tab and Control-Shift-Tab: next and previous tab
+- Command-Shift-] and Command-Shift-[: next and previous tab
+- Command-1 through Command-9: select a tab by position
+
+Command-[ back stays `DesktopBackCommands`; pass the active tab's `DesktopNavigation` so back acts on the active tab.
+
+Tests are in `Tests/AIDDesktopTests` and run with `swift test`.
+
 ## Development
 
 These commands require Xcode on macOS:
