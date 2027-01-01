@@ -175,7 +175,10 @@ public extension View {
 /// existing `DesktopBackCommands` behavior. The app should pass the
 /// *active tab's* `DesktopNavigation` to `DesktopBackCommands` so that
 /// back acts on the active tab, not on a shared or stale navigation
-/// state. This type only forwards tab events to the workspace.
+/// state. Most commands forward tab events to the workspace; Command-W
+/// goes through `DesktopTabCloseShortcutHandler`, which falls back to
+/// the standard close-window action when there is no closable document
+/// tab (for example, when the pinned home tab is active).
 @MainActor
 public struct DesktopTabCommands: Commands {
     @ObservedObject private var workspace: DesktopTabWorkspace
@@ -192,8 +195,11 @@ public struct DesktopTabCommands: Commands {
             .keyboardShortcut("t", modifiers: .command)
             .disabled(!workspace.snapshot.allowsNewTab)
 
-            Button("Close Tab") {
-                _ = workspace.closeActiveTab()
+            Button(workspace.activeItem?.isPinnedHome == false && workspace.activeItem != nil ? "Close Tab" : "Close Window") {
+                DesktopTabCloseShortcutHandler(
+                    workspace: workspace,
+                    fallback: DesktopTabCloseShortcutHandler.defaultFallback
+                ).handle()
             }
             .keyboardShortcut("w", modifiers: .command)
 
