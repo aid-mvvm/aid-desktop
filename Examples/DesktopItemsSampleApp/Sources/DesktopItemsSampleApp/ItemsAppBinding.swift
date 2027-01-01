@@ -73,4 +73,8 @@ public struct ItemsAppBinding: ClientCoreBinding {
     public func submitApiResponse(effectId: EffectId, response: ApiResponse) throws -> ItemsDispatchOutcome {
         try app.submitApiResponse(effectId: effectId, response: response)
     }
+
+    public func saveTabs() -> String {
+        app.saveTabs()
+    }
 }
