@@ -20,11 +20,15 @@ Place the strip in the title bar with the `desktopTabStrip` modifier, or use `De
 
 Keyboard shortcuts, installed via `DesktopTabCommands`:
 
-- Command-T: new tab, when the app allows it
-- Command-W: close the active tab
-- Control-Tab and Control-Shift-Tab: next and previous tab
-- Command-Shift-] and Command-Shift-[: next and previous tab
-- Command-1 through Command-9: select a tab by position
+| Shortcut | Behavior |
+| --- | --- |
+| Command-T | New tab, when the app allows it |
+| Command-W | With the tab strip enabled, closes the active document tab. When the active tab is the pinned home tab, or no document tabs are open, closes the window using the standard macOS close-window action. Apps that do not opt in to the tab strip keep the standard macOS Command-W, which closes the window. |
+| Control-Tab and Control-Shift-Tab | Next and previous tab |
+| Command-Shift-] and Command-Shift-[ | Next and previous tab |
+| Command-1 through Command-9 | Select a tab by position |
+
+Command-W closes the active document tab only when the tab strip is enabled and a document tab is active. If the pinned home tab is active or no document tabs are open, Command-W falls back to the standard macOS close-window action, and apps without the tab strip keep the standard macOS Command-W window-close behavior.
 
 Command-[ back stays `DesktopBackCommands`; pass the active tab's `DesktopNavigation` so back acts on the active tab.
 
