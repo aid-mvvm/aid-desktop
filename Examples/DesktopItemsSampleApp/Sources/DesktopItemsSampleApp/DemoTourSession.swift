@@ -10,7 +10,7 @@ public final class DemoTourSession {
         case effectResult(effectId: EffectId, event: ItemsEvent)
         case saveTabs
         case restoreSavedTabs
-        case dispatchWithObserver(event: ItemsEvent, queuedEvent: ItemsEvent, effectId: EffectId)
+        case dispatchWithObserver(event: ItemsEvent, queuedEvent: ItemsEvent)
     }
 
     internal struct Scene {
@@ -204,7 +204,7 @@ public final class DemoTourSession {
                 throw recordFailure("Step \(step.index) restore_saved_tabs with no saved tabs")
             }
             do { outcome = try controller.store.dispatch(.restoreTabs(json: saved)) } catch { thrownError = error }
-        case .dispatchWithObserver(let event, let queuedEvent, _):
+        case .dispatchWithObserver(let event, let queuedEvent):
             lastObserverQueued = false
             let state = ObserverState()
             let token = controller.binding.addSnapshotObserver { _ in
@@ -445,8 +445,7 @@ public final class DemoTourSession {
         case "dispatch_with_observer":
             guard let eventValue = input["event"] else { throw DemoTourError.missingField("event") }
             guard let queuedValue = input["queued_event"] else { throw DemoTourError.missingField("queued_event") }
-            guard let effectIdValue = input["effect_id"] else { throw DemoTourError.missingField("effect_id") }
-            return Step(index: index, kind: .dispatchWithObserver(event: try DemoTourJSON.parseEvent(eventValue), queuedEvent: try DemoTourJSON.parseEvent(queuedValue), effectId: try DemoTourJSON.parseEffectId(effectIdValue)), expected: expected)
+            return Step(index: index, kind: .dispatchWithObserver(event: try DemoTourJSON.parseEvent(eventValue), queuedEvent: try DemoTourJSON.parseEvent(queuedValue)), expected: expected)
         default:
             throw DemoTourError.unknownKind(kindString)
         }
