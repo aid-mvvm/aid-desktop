@@ -262,7 +262,7 @@ def _run_capture(args: argparse.Namespace) -> int:
         destination = f"platform=macOS,arch={arch}"
         diagnostics_dir.mkdir(parents=True, exist_ok=True)
         build_log_path = diagnostics_dir / "build.log"
-        _run_build(["xcodebuild", "build-for-testing", "-project", str(project_path), "-scheme", "DesktopItemsSampleApp", "-destination", destination, "-derivedDataPath", str(derived_data), "CODE_SIGNING_ALLOWED=NO"], cwd=repo_root, log_path=build_log_path)
+        _run_build(["xcodebuild", "build-for-testing", "-project", str(project_path), "-scheme", "DesktopItemsSampleApp", "-destination", destination, "-derivedDataPath", str(derived_data), "CODE_SIGNING_ALLOWED=NO", f"ARCHS={arch}", "ONLY_ACTIVE_ARCH=YES"], cwd=repo_root, log_path=build_log_path)
         helper_path = work_dir / "macos_window_id"
         _run_checked(["swiftc", str(repo_root / "scripts" / "macos_window_id.swift"), "-o", str(helper_path)], cwd=repo_root)
         tour_path = repo_root / "fixtures" / "demo" / "demo_tour.json"
@@ -369,7 +369,7 @@ def _run_capture(args: argparse.Namespace) -> int:
             test_env = os.environ.copy()
             test_env["TEST_RUNNER_AID_DEMO_CONTROL_DIR"] = str(control_dir)
             test_env["TEST_RUNNER_AID_DEMO_MODE"] = mode
-            test_command = ["xcodebuild", "test-without-building", "-project", str(project_path), "-scheme", "DesktopItemsSampleApp", "-destination", destination, "-derivedDataPath", str(derived_data), "CODE_SIGNING_ALLOWED=NO", "-parallel-testing-enabled", "NO", "-only-testing:DesktopItemsSampleAppUITests/DemoTourUITests/testDemoTourVisitsEverySceneAndCheckpoint", "-resultBundlePath", str(diagnostics_dir / f"{mode}.xcresult")]
+            test_command = ["xcodebuild", "test-without-building", "-project", str(project_path), "-scheme", "DesktopItemsSampleApp", "-destination", destination, "-derivedDataPath", str(derived_data), "CODE_SIGNING_ALLOWED=NO", f"ARCHS={arch}", "ONLY_ACTIVE_ARCH=YES", "-parallel-testing-enabled", "NO", "-only-testing:DesktopItemsSampleAppUITests/DemoTourUITests/testDemoTourVisitsEverySceneAndCheckpoint", "-resultBundlePath", str(diagnostics_dir / f"{mode}.xcresult")]
             request_path = control_dir / "host-request.json"
             response_path = control_dir / "host-response.json"
             process: Optional[subprocess.Popen[Any]] = None

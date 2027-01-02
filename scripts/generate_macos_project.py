@@ -109,6 +109,7 @@ def _common_settings() -> dict[str, Any]:
         "CODE_SIGNING_ALLOWED": "YES",
         "CODE_SIGNING_REQUIRED": "NO",
         "ENABLE_USER_SCRIPT_SANDBOXING": "NO",
+        "ONLY_ACTIVE_ARCH": "YES",
     }
 
 
@@ -134,7 +135,10 @@ def _uitests_settings() -> dict[str, Any]:
 
 
 def _build_configuration(name: str, settings: dict[str, Any]) -> dict[str, Any]:
-    return {"isa": "XCBuildConfiguration", "buildSettings": settings, "name": name}
+    build_settings = dict(settings)
+    if name == "Debug":
+        build_settings["SWIFT_OPTIMIZATION_LEVEL"] = "-Onone"
+    return {"isa": "XCBuildConfiguration", "buildSettings": build_settings, "name": name}
 
 
 def _configuration_list(debug_id: str, release_id: str) -> dict[str, Any]:
