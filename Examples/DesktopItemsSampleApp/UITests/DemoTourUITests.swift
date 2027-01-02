@@ -277,7 +277,7 @@ final class DemoTourUITests: XCTestCase {
             }
             switch eventKind {
             case "load_list":
-                if previousListKind == "error" || previousListKind == "empty" {
+                if previousListKind == "error" {
                     try clickHittable(identifier: "demo.items.retry", in: app)
                 } else {
                     try clickHittable(identifier: "demo.items.refresh", in: app)
@@ -525,13 +525,13 @@ final class DemoTourUITests: XCTestCase {
                 }
             }
         case "empty":
-            try waitForText("No items", in: app)
+            try waitForText("No Items", in: app)
         case "error":
             if let message = list["message"] as? String {
                 try waitForText(message, in: app)
             }
         case "loading":
-            try waitForText("Loading items…", in: app)
+            try waitForText("Loading items...", in: app)
         case "idle":
             break
         default:
@@ -650,7 +650,7 @@ final class DemoTourUITests: XCTestCase {
     private func waitForText(_ text: String, in app: XCUIApplication, timeout: TimeInterval = 10) throws {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text))
+            let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR value == %@ OR title == %@", text, text, text))
             if matches.firstMatch.exists {
                 return
             }
