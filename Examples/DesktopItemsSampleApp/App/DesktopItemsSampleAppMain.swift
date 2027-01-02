@@ -11,26 +11,16 @@ final class DemoTourAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard isDemoTour else { return }
         NSApp.setActivationPolicy(.regular)
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         DispatchQueue.main.async {
             NSApp.unhide(nil)
             for window in NSApp.windows {
                 if window.isMiniaturized {
-                    window.deminaturize(nil)
+                    window.deminiaturize(nil)
                 }
                 window.makeKeyAndOrderFront(nil)
             }
         }
-    }
-
-    func applicationShouldRestoreApplicationState(_ sender: NSApplication) -> Bool {
-        guard isDemoTour else { return true }
-        return false
-    }
-
-    func applicationShouldSaveApplicationState(_ sender: NSApplication) -> Bool {
-        guard isDemoTour else { return true }
-        return false
     }
 }
 
