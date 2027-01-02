@@ -20,5 +20,6 @@ public struct DesktopWindow<Content: View>: Scene {
 public extension View {
     func desktopDeepLinks(_ handle: @escaping (URL) -> Void) -> some View {
         onOpenURL(perform: handle)
+            .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
     }
 }

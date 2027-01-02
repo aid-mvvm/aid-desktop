@@ -12,7 +12,7 @@ Generated bindings are not committed. Generate them locally from pinned checkout
 
 This produces a single generated Rust binary (`libsample_client_core`) and the Swift bindings under `.generated/sample-bindings/`, which the sample app targets link against.
 
-The sample bindings are generated from the aid-mvvm commit pinned in `.github/workflows/swift-ci.yml`: `cc0670af689036d3dd9706b4f55cff84e9f3562d`.
+The sample bindings are generated from the aid-mvvm commit pinned in `.github/workflows/swift-ci.yml`: `207c33a69f76c899d7dfdc498fba3ef1373d9de8`.
 
 ## Building and testing
 
@@ -23,6 +23,10 @@ Build the `@main` macOS app runner:
 Run the sample app tests:
 
     swift test --filter DesktopItemsSampleAppTests
+
+## Demo tour
+
+Launching the app with `--demo-tour` starts demo mode, driven by the UI test through `AID_DEMO_CONTROL_DIR`. See [Demo tour capture](../../README.md#demo-tour-capture) in the root README for how the demo tour is captured.
 
 ## Capturing screenshots
 

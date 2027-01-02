@@ -53,9 +53,24 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: aid-mvvm/aid-mvvm
-          ref: cc0670af689036d3dd9706b4f55cff84e9f3562d
+          ref: 207c33a69f76c899d7dfdc498fba3ef1373d9de8
           path: .generated/aid-mvvm
           persist-credentials: false
+
+      - name: Verify framework commit
+        run: |
+          set -euo pipefail
+          actual="$(git -C .generated/aid-mvvm rev-parse HEAD)"
+          printf '%s\n' "$actual"
+          if [ "$actual" != "207c33a69f76c899d7dfdc498fba3ef1373d9de8" ]; then
+            printf 'Expected framework commit 207c33a69f76c899d7dfdc498fba3ef1373d9de8, got %s\n' "$actual" >&2
+            exit 1
+          fi
+
+      - name: Verify committed fixtures match pinned framework
+        run: |
+          cmp fixtures/demo/demo_tour.json .generated/aid-mvvm/samples/sample-client-core/fixtures/demo/demo_tour.json
+          cmp scripts/validate_demo_media.py .generated/aid-mvvm/samples/sample-client-core/scripts/validate_demo_media.py
 
       - name: Install pinned Rust toolchain
         uses: dtolnay/rust-toolchain@1.100.1
@@ -83,3 +98,21 @@ jobs:
           path: ${{ runner.temp }}/screenshots/*.png
           retention-days: 7
           if-no-files-found: error
+
+  demo-capture-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run demo capture checks
+        run: |
+          python3 -m unittest discover -s scripts/tests -p '*_test.py' -v
+          python3 -m py_compile scripts/capture_macos_demo.py scripts/macos_demo_media.py scripts/generate_macos_project.py scripts/validate_demo_media.py
+          bash -n scripts/capture-macos-demo.sh
+          bash scripts/capture-macos-demo.sh --help
+          python3 scripts/generate_macos_project.py
+          grep -q "TEST_TARGET_NAME = DesktopItemsMacHost" .generated/macos/DesktopItemsSampleApp.xcodeproj/project.pbxproj

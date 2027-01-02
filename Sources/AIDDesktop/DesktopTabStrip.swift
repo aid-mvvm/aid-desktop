@@ -76,6 +76,20 @@ private struct TabChip: View {
     let onDrop: (DesktopTabID) -> Void
     let onDropTargetedChange: (Bool) -> Void
 
+    private var accessibilityIdentifier: String {
+        if item.isPinnedHome {
+            return "demo.tabs.home"
+        }
+        let raw = item.identifier.rawValue
+        if raw.hasPrefix("item:") {
+            let suffix = String(raw.dropFirst("item:".count))
+            if !suffix.isEmpty {
+                return "demo.tabs.\(suffix)"
+            }
+        }
+        return "demo.tabs.\(raw)"
+    }
+
     var body: some View {
         HStack(spacing: 6) {
             Button(action: onSelect) {
@@ -103,6 +117,8 @@ private struct TabChip: View {
         )
         .foregroundStyle(isActive ? Color.accentColor : .primary)
         .contentShape(Capsule())
+        .accessibilityIdentifier(accessibilityIdentifier)
+        .accessibilityLabel(item.title)
         .onTapGesture(perform: onSelect)
         // Only document tabs are draggable; the pinned home tab stays put.
         // The workspace clamps the destination index and rejects moves

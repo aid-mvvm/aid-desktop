@@ -36,6 +36,32 @@ Command-[ back stays `DesktopBackCommands`; pass the active tab's `DesktopNaviga
 
 Tests are in `Tests/AIDDesktopTests` and run with `swift test`.
 
+## Demo tour capture
+
+A scripted XCUITest drives the real macOS 13+ DesktopItems sample app window through every macOS scene of the shared demo tour (`fixtures/demo/demo_tour.json`, from aid-mvvm commit `207c33a69f76c899d7dfdc498fba3ef1373d9de8`), including the document tab scenes: pinned home tab, multiple open tabs, switching, reordering, deep links, closing a tab with a pending effect, and restoring the saved workspace. The app window has a fixed content size of 1024 by 680 points.
+
+The capture produces high-resolution light and dark PNG screenshots named `macos-<scene_id>-<checkpoint_id>-<theme>.png` for every macOS checkpoint, one MP4 video `macos-demo-tour.mp4` of 20 to 40 seconds recorded from the running app window, and `manifest.json` with SHA-256 checksums, validated by `scripts/validate_demo_media.py`.
+
+Requirements: macOS with Xcode, the Rust toolchain, and FFmpeg/FFprobe (`brew install ffmpeg`). Screen recording permission is needed for window capture and recording.
+
+Run the capture with:
+
+    bash scripts/capture-macos-demo.sh --aid-mvvm-dir /path/to/aid-mvvm --aid-ios-dir /path/to/aid-ios --output-dir demo-capture
+
+Without the directory options it uses `.generated` checkouts or clones the pinned commits. The sample bindings are generated from aid-mvvm commit `207c33a69f76c899d7dfdc498fba3ef1373d9de8`.
+
+The manual "macOS Demo Capture" workflow (`.github/workflows/macos-demo-capture.yml`) runs on a GitHub-hosted macOS runner and uploads the media and manifest as the artifact `macos-demo-capture`, kept for 7 days. `workflow_dispatch` works only after the workflow is on the default branch; before that, a maintainer can add the label `demo-capture` to a pull request to request a capture. Download a capture with:
+
+    gh run download <run-id> --repo aid-mvvm/aid-desktop --name macos-demo-capture --dir demo-capture
+
+Pull request checks do not run the full capture; the `demo-capture-checks` job checks the tooling.
+
+Capture files are CI artifacts and are never committed to git. After reviewing all screenshots and the video, and only after separate approval to publish, a maintainer manually uploads the reviewed media and its manifest as public GitHub Release assets:
+
+    gh release create macos-demo-tour-<id> demo-capture/*.png demo-capture/macos-demo-tour.mp4 demo-capture/manifest.json --repo aid-mvvm/aid-desktop --target <capturing-commit> --title "macOS demo tour" --notes "Reviewed macOS demo tour media" --prerelease
+
+No workflow publishes media or has write permissions.
+
 ## Development
 
 These commands require Xcode on macOS:
@@ -75,7 +101,7 @@ After generating sample bindings (see [Sample integration tests](#sample-integra
 
 ## Continuous integration
 
-The Swift CI workflow runs on pull requests and pushes to main on a GitHub-hosted macOS runner. It builds and tests the desktop wrapper, builds universal binaries, and generates sample bindings from pinned aid-ios and aid-mvvm revisions.
+The Swift CI workflow runs on pull requests and pushes to main on a GitHub-hosted macOS runner. It builds and tests the desktop wrapper, builds universal binaries, and generates sample bindings from pinned aid-ios and aid-mvvm revisions. The `demo-capture-checks` job checks the demo tour capture tooling; the full capture is run manually by the "macOS Demo Capture" workflow on a GitHub-hosted macOS runner. See [Demo tour capture](#demo-tour-capture).
 
 ## Contributing
 
