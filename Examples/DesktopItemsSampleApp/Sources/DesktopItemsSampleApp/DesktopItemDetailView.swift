@@ -26,6 +26,7 @@ public struct DesktopItemDetailView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Color(nsColor: .windowBackgroundColor))
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("demo.items.detail")
         } else {
             VStack(spacing: 12) {

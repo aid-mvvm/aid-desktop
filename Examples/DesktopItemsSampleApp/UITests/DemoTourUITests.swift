@@ -552,6 +552,10 @@ final class DemoTourUITests: XCTestCase {
 
     // MARK: - Element helpers
 
+    private func logMissingElement(_ description: String, in app: XCUIApplication) {
+        print("DemoTourUITests: \(description)\nAccessibility tree:\n\(app.debugDescription)")
+    }
+
     private func element(identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", identifier)).firstMatch
     }
@@ -575,6 +579,7 @@ final class DemoTourUITests: XCTestCase {
             }
             Thread.sleep(forTimeInterval: 0.1)
         }
+        logMissingElement("Element with accessibility identifier \(identifier) never appeared", in: app)
         throw TourError.elementNotFound(identifier)
     }
 
@@ -586,6 +591,7 @@ final class DemoTourUITests: XCTestCase {
             }
             Thread.sleep(forTimeInterval: 0.1)
         }
+        logMissingElement("Expected element with accessibility identifier \(identifier) to disappear", in: app)
         throw TourError.elementNotFound("expected \(identifier) to disappear")
     }
 
@@ -601,6 +607,7 @@ final class DemoTourUITests: XCTestCase {
             }
             Thread.sleep(forTimeInterval: 0.1)
         }
+        logMissingElement("Element with accessibility identifier \(identifier) with label \(title) never appeared", in: app)
         throw TourError.textNotFound(title)
     }
 
@@ -613,6 +620,7 @@ final class DemoTourUITests: XCTestCase {
             }
             Thread.sleep(forTimeInterval: 0.1)
         }
+        logMissingElement("Text \(text) never appeared", in: app)
         throw TourError.textNotFound(text)
     }
 
@@ -630,8 +638,10 @@ final class DemoTourUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.1)
         }
         if !element(identifier: identifier, in: app).exists {
+            logMissingElement("Element with accessibility identifier \(identifier) never appeared", in: app)
             throw TourError.elementNotFound(identifier)
         }
+        logMissingElement("Element with accessibility identifier \(identifier) never became hittable", in: app)
         throw TourError.elementNotHittable(identifier)
     }
 }

@@ -23,6 +23,7 @@ public struct DesktopItemsSidebarView: View {
                 Divider()
             }
             listContent
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("demo.items.list")
         }
         .padding(16)

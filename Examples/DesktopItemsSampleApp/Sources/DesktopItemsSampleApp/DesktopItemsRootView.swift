@@ -59,6 +59,7 @@ public struct DesktopItemsRootView: View {
                 Divider()
                 DesktopItemsSidebarView(controller: controller)
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("demo.modal")
         }
         .desktopTabStrip(controller.tabs)
