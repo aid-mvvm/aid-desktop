@@ -242,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
 
     package_ref_id = make_id("XCLocalSwiftPackageReference:repoRoot")
     package_product_dep_id = make_id("XCSwiftPackageProductDependency:DesktopItemsMacHost")
+    aid_desktop_product_dep_id = make_id("XCSwiftPackageProductDependency:DesktopItemsMacHost:AIDDesktop")
+    aid_desktop_product_build_id = make_id("PBXBuildFile:AIDDesktop:packageProduct")
     proxy_id = make_id("PBXContainerItemProxy:DesktopItemsSampleAppUITests")
     target_dep_id = make_id("PBXTargetDependency:DesktopItemsSampleAppUITests")
 
@@ -278,6 +280,7 @@ def main(argv: list[str] | None = None) -> int:
     objects[demo_app_build_id] = {"isa": "PBXBuildFile", "fileRef": demo_json_ref_id}
     objects[demo_uitests_build_id] = {"isa": "PBXBuildFile", "fileRef": demo_json_ref_id}
     objects[package_product_build_id] = {"isa": "PBXBuildFile", "productRef": package_product_dep_id}
+    objects[aid_desktop_product_build_id] = {"isa": "PBXBuildFile", "productRef": aid_desktop_product_dep_id}
     for path, build_id in uitest_build_ids.items():
         objects[build_id] = {"isa": "PBXBuildFile", "fileRef": uitest_ref_ids[path]}
 
@@ -301,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
     }
 
     objects[app_sources_id] = _build_phase("PBXSourcesBuildPhase", [main_swift_build_id])
-    objects[app_frameworks_id] = _build_phase("PBXFrameworksBuildPhase", [package_product_build_id])
+    objects[app_frameworks_id] = _build_phase("PBXFrameworksBuildPhase", [package_product_build_id, aid_desktop_product_build_id])
     objects[app_resources_id] = _build_phase("PBXResourcesBuildPhase", [demo_app_build_id])
     objects[uitests_sources_id] = _build_phase("PBXSourcesBuildPhase", list(uitest_build_ids.values()))
     objects[uitests_frameworks_id] = _build_phase("PBXFrameworksBuildPhase", [])
@@ -312,6 +315,11 @@ def main(argv: list[str] | None = None) -> int:
         "isa": "XCSwiftPackageProductDependency",
         "package": package_ref_id,
         "productName": "DesktopItemsSampleApp",
+    }
+    objects[aid_desktop_product_dep_id] = {
+        "isa": "XCSwiftPackageProductDependency",
+        "package": package_ref_id,
+        "productName": "AIDDesktop",
     }
     objects[proxy_id] = {
         "isa": "PBXContainerItemProxy",
@@ -329,7 +337,7 @@ def main(argv: list[str] | None = None) -> int:
         "buildRules": (),
         "dependencies": (),
         "name": "DesktopItemsMacHost",
-        "packageProductDependencies": [package_product_dep_id],
+        "packageProductDependencies": [package_product_dep_id, aid_desktop_product_dep_id],
         "productName": "DesktopItemsSampleApp",
         "productReference": app_product_ref_id,
         "productType": "com.apple.product-type.application",

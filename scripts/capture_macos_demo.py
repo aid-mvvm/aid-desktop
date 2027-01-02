@@ -67,17 +67,30 @@ def _run_checked(command: list[str], cwd: Optional[Path] = None, env: Optional[d
     return result
 
 
-def _run_build(command: list[str], cwd: Optional[Path] = None) -> None:
+def _run_build(command: list[str], cwd: Optional[Path] = None, log_path: Optional[Path] = None) -> None:
     try:
-        result = subprocess.run(command, cwd=str(cwd) if cwd is not None else None, capture_output=True, text=True, check=False)
+        result = subprocess.run(command, cwd=str(cwd) if cwd is not None else None, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
     except FileNotFoundError as exc:
         raise CaptureError(f"required command not found: {command[0]}") from exc
-    if result.stdout:
-        print(result.stdout, file=sys.stderr)
-    if result.stderr:
-        print(result.stderr, file=sys.stderr)
+    output = result.stdout or ""
+    if log_path is not None:
+        try:
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            log_path.write_text(output, encoding="utf-8")
+        except OSError:
+            pass
     if result.returncode != 0:
-        raise CaptureError(f"build failed with exit code {result.returncode}: {' '.join(command)}")
+        lines = output.splitlines()
+        for line in [line for line in lines if any(marker in line for marker in ("error:", "warning:", "failed", "incompatible"))][:60]:
+            print(line, file=sys.stderr)
+        if lines:
+            print("\n".join(lines[-20:]), file=sys.stderr)
+        if log_path is not None:
+            print(f"build log: {log_path}", file=sys.stderr)
+        message = f"build failed with exit code {result.returncode}: {' '.join(command)}"
+        if log_path is not None:
+            message = f"{message} (see {log_path})"
+        raise CaptureError(message)
 
 
 def _git_head(path: Path) -> str:
@@ -243,7 +256,13 @@ def _run_capture(args: argparse.Namespace) -> int:
         if not project_path.is_absolute():
             project_path = (repo_root / project_path).resolve()
         derived_data = work_dir / "DerivedData"
-        _run_build(["xcodebuild", "build-for-testing", "-quiet", "-project", str(project_path), "-scheme", "DesktopItemsSampleApp", "-destination", "platform=macOS", "-derivedDataPath", str(derived_data), "CODE_SIGNING_ALLOWED=NO"], cwd=repo_root)
+        arch = subprocess.check_output(["uname", "-m"], text=True).strip()
+        if not arch:
+            raise CaptureError("uname -m returned an empty architecture")
+        destination = f"platform=macOS,arch={arch}"
+        diagnostics_dir.mkdir(parents=True, exist_ok=True)
+        build_log_path = diagnostics_dir / "build.log"
+        _run_build(["xcodebuild", "build-for-testing", "-project", str(project_path), "-scheme", "DesktopItemsSampleApp", "-destination", destination, "-derivedDataPath", str(derived_data), "CODE_SIGNING_ALLOWED=NO"], cwd=repo_root, log_path=build_log_path)
         helper_path = work_dir / "macos_window_id"
         _run_checked(["swiftc", str(repo_root / "scripts" / "macos_window_id.swift"), "-o", str(helper_path)], cwd=repo_root)
         tour_path = repo_root / "fixtures" / "demo" / "demo_tour.json"
@@ -350,7 +369,7 @@ def _run_capture(args: argparse.Namespace) -> int:
             test_env = os.environ.copy()
             test_env["TEST_RUNNER_AID_DEMO_CONTROL_DIR"] = str(control_dir)
             test_env["TEST_RUNNER_AID_DEMO_MODE"] = mode
-            test_command = ["xcodebuild", "test-without-building", "-quiet", "-project", str(project_path), "-scheme", "DesktopItemsSampleApp", "-destination", "platform=macOS", "-derivedDataPath", str(derived_data), "CODE_SIGNING_ALLOWED=NO", "-parallel-testing-enabled", "NO", "-only-testing:DesktopItemsSampleAppUITests/DemoTourUITests/testDemoTourVisitsEverySceneAndCheckpoint", "-resultBundlePath", str(diagnostics_dir / f"{mode}.xcresult")]
+            test_command = ["xcodebuild", "test-without-building", "-project", str(project_path), "-scheme", "DesktopItemsSampleApp", "-destination", destination, "-derivedDataPath", str(derived_data), "CODE_SIGNING_ALLOWED=NO", "-parallel-testing-enabled", "NO", "-only-testing:DesktopItemsSampleAppUITests/DemoTourUITests/testDemoTourVisitsEverySceneAndCheckpoint", "-resultBundlePath", str(diagnostics_dir / f"{mode}.xcresult")]
             request_path = control_dir / "host-request.json"
             response_path = control_dir / "host-response.json"
             process: Optional[subprocess.Popen[Any]] = None
