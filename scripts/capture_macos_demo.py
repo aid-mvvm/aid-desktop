@@ -422,6 +422,10 @@ def _run_capture(args: argparse.Namespace) -> int:
                         print(status_source.read_text(encoding="utf-8", errors="ignore"), file=sys.stderr)
                 except Exception as exc:
                     print(f"warning: failed to copy status.json for mode {mode}: {exc}", file=sys.stderr)
+                try:
+                    subprocess.run(["screencapture", "-x", str(diagnostics_dir / f"{mode}-failure.png")], timeout=30, capture_output=True)
+                except Exception:
+                    pass
                 raise CaptureError(f"UI test failed for mode {mode} (exit code {process.returncode})")
             completed_path = control_dir / f"completed-{mode}.json"
             if not completed_path.is_file():

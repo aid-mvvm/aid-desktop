@@ -1,9 +1,42 @@
+import AppKit
 import SwiftUI
 import AIDDesktop
 import DesktopItemsSampleApp
 
+final class DemoTourAppDelegate: NSObject, NSApplicationDelegate {
+    private var isDemoTour: Bool {
+        ProcessInfo.processInfo.arguments.contains("--demo-tour")
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard isDemoTour else { return }
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate()
+        DispatchQueue.main.async {
+            NSApp.unhide(nil)
+            for window in NSApp.windows {
+                if window.isMiniaturized {
+                    window.deminaturize(nil)
+                }
+                window.makeKeyAndOrderFront(nil)
+            }
+        }
+    }
+
+    func applicationShouldRestoreApplicationState(_ sender: NSApplication) -> Bool {
+        guard isDemoTour else { return true }
+        return false
+    }
+
+    func applicationShouldSaveApplicationState(_ sender: NSApplication) -> Bool {
+        guard isDemoTour else { return true }
+        return false
+    }
+}
+
 @main
 struct DesktopItemsSampleAppMain: App {
+    @NSApplicationDelegateAdaptor(DemoTourAppDelegate.self) private var appDelegate
     private let controller: DesktopItemsSampleController?
     private let errorMessage: String?
 

@@ -97,9 +97,45 @@ final class DemoTourUITests: XCTestCase {
 
         let channel = DemoTourControlChannel(directory: controlDirectory)
         let app = XCUIApplication()
-        app.launchArguments = ["--demo-tour", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["--demo-tour", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-ApplePersistenceIgnoreState", "YES"]
         app.launchEnvironment = ["AID_DEMO_CONTROL_DIR": controlDirectoryString]
         app.launch()
+        app.activate()
+        var windowAppeared = false
+        let windowDeadline = Date().addingTimeInterval(5)
+        while Date() < windowDeadline {
+            if app.windows.firstMatch.exists {
+                windowAppeared = true
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        if !windowAppeared {
+            let fileMenu = app.menuBars.menuBarItems["File"]
+            if fileMenu.exists {
+                fileMenu.click()
+                let newWindowItem = app.menuItems["New AID Items Sample Window"]
+                if newWindowItem.exists {
+                    newWindowItem.click()
+                } else {
+                    app.typeKey("n", modifierFlags: .command)
+                }
+            } else {
+                app.typeKey("n", modifierFlags: .command)
+            }
+            let retryDeadline = Date().addingTimeInterval(5)
+            while Date() < retryDeadline {
+                if app.windows.firstMatch.exists {
+                    windowAppeared = true
+                    break
+                }
+                Thread.sleep(forTimeInterval: 0.25)
+            }
+        }
+        if !windowAppeared {
+            logMissingElement("Application window never appeared", in: app)
+            throw TourError.elementNotFound("application window")
+        }
 
         _ = try channel.waitForNextStep(0)
         if mode == "video" {
