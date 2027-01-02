@@ -147,6 +147,10 @@ public final class DemoTourSession {
         guard case .event(let expectedEvent) = step.kind else {
             throw recordFailure("Step \(step.index) is not an event step")
         }
+        if case .openItem(let itemId) = expectedEvent, case .selectTab(let tabId) = event, tabId.value == "item:" + itemId {
+            try executeStep(step)
+            return
+        }
         guard DemoTourJSON.eventsEqual(expectedEvent, event) else {
             throw recordFailure("Event mismatch at step \(step.index): expected \(expectedEvent), got \(event)")
         }
