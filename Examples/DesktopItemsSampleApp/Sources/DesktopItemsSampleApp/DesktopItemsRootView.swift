@@ -7,10 +7,12 @@ import SampleClientCoreBindings
 public struct DesktopItemsRootView: View {
     @ObservedObject public var controller: DesktopItemsSampleController
     @ObservedObject public var adapter: ClientCoreNavigationAdapter<ItemsAppBinding, ItemsNavigationState>
+    @ObservedObject private var store: ClientCoreStore<ItemsAppBinding>
 
     public init(controller: DesktopItemsSampleController) {
         self.controller = controller
         self.adapter = controller.adapter
+        _store = ObservedObject(wrappedValue: controller.store)
     }
 
     public var body: some View {
