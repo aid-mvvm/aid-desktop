@@ -35,12 +35,22 @@ public struct DesktopItemsSidebarView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Items")
-                .font(.title.bold())
-            Text("AID-MVVM macOS Sample")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Items")
+                    .font(.title.bold())
+                Text("AID-MVVM macOS Sample")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if case .loaded = store.state.list {
+                Button("Reload") {
+                    try? controller.loadList()
+                }
+                .accessibilityIdentifier("demo.items.refresh")
+                .accessibilityLabel("Reload")
+            }
         }
     }
 

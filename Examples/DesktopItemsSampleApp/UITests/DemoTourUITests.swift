@@ -158,6 +158,16 @@ final class DemoTourUITests: XCTestCase {
                 let step = tour.steps[stepIndex]
                 try performStep(step, at: stepIndex, app: app, channel: channel, previousListKind: previousListKind)
                 _ = try channel.waitForNextStep(stepIndex + 1)
+                if let input = step["input"] as? [String: Any],
+                   input["kind"] as? String == "event",
+                   let event = input["event"] as? [String: Any],
+                   event["kind"] as? String == "open_deep_link" {
+                    let windowCount = app.windows.allElementsBoundByIndex.filter { $0.title == "AID Items Sample" }.count
+                    if windowCount != 1 {
+                        logMissingElement("Expected exactly one window titled \"AID Items Sample\" after deep link, found \(windowCount)", in: app)
+                        throw TourError.unexpectedState("Expected exactly one window titled \"AID Items Sample\" after deep link at step \(stepIndex), found \(windowCount)")
+                    }
+                }
                 try verifyExpectedState(step, at: stepIndex, app: app, isCheckpoint: scene.checkpoints.contains { $0.step == stepIndex })
 
                 if let checkpoint = scene.checkpoints.first(where: { $0.step == stepIndex }) {
